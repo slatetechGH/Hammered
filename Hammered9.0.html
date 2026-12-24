@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hammered">
+<meta name="theme-color" content="#F3EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#090F19" media="(prefers-color-scheme: dark)">
+<title>Hammered</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Direction: platform-native and quiet. Neutral surfaces, one blue for actions, colour only for map categories. One obvious action per screen. */
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --ink:#000000; --sub:#6C6C70; --faint:#C7C7CC; --line:rgba(60,60,67,.14); --fill:rgba(118,118,128,.12);
+  --navy:#1C1C1E; --navy2:#2C2C2E; --on-navy:#FFFFFF; --gold:#007AFF; --goldb:#007AFF; --gold-soft:rgba(0,122,255,.11);
+  --btn:#007AFF; --on-btn:#FFFFFF;
+  --red:#D70015; --red-soft:rgba(255,59,48,.12); --green:#248A3D; --teal:#0E8A9E; --violet:#5856D6; --amber:#B25000; --amber-soft:rgba(255,149,0,.16);
+  --glass:rgba(255,255,255,.88); --shadow:0 6px 22px rgba(0,0,0,.13);
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
+  --serif:var(--sans);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --tabs:calc(58px + var(--sab));
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000000; --card:#1C1C1E; --ink:#FFFFFF; --sub:#98989F; --faint:#48484A; --line:rgba(84,84,88,.55); --fill:rgba(118,118,128,.24);
+  --navy:#2C2C2E; --navy2:#3A3A3C; --gold:#0A84FF; --goldb:#0A84FF; --gold-soft:rgba(10,132,255,.2);
+  --btn:#0A84FF; --on-btn:#FFFFFF;
+  --red:#FF453A; --red-soft:rgba(255,69,58,.18); --green:#30D158; --teal:#40C8E0; --violet:#7D7AFF; --amber:#FF9F0A; --amber-soft:rgba(255,159,10,.18);
+  --glass:rgba(28,28,30,.88); --shadow:0 6px 22px rgba(0,0,0,.5);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+a{color:var(--gold);text-decoration:none}
+:focus-visible{outline:3px solid var(--goldb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ico{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.serif{font-family:var(--serif)}
+.num{font-variant-numeric:tabular-nums}
+
+#app{position:relative;height:100%;max-width:460px;margin:0 auto;background:var(--bg);overflow:hidden}
+@media (min-width:520px){body{background:#06090f;display:flex;align-items:center}#app{height:min(100%,900px);width:430px;border-radius:46px;box-shadow:0 0 0 10px #1a1d22,0 30px 80px rgba(0,0,0,.6)}}
+.view{position:absolute;inset:0 0 var(--tabs) 0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view.on{display:block}
+.pad{padding:calc(var(--sat) + 14px) 18px 32px}
+.big .pad,.big .sheet .body,.big #mcard,.big #tabs{zoom:1.13}
+h1.lt{font-family:var(--serif);font-size:34px;font-weight:600;letter-spacing:-.02em;margin:4px 0 16px;line-height:1.1;display:flex;align-items:center;gap:10px}
+h2.st{font-family:var(--serif);font-size:23px;font-weight:600;letter-spacing:-.015em;margin:30px 2px 12px;display:flex;align-items:baseline;gap:8px}
+h2.st button{margin-left:auto;font-family:var(--sans);font-size:16px;font-weight:600;color:var(--gold);padding:6px 0 6px 12px}
+.eyebrow{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.11em}
+h3.cap{font-size:13px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin:24px 4px 8px}
+.foot{font-size:14px;color:var(--sub);line-height:1.4;margin:10px 4px 0}
+.group{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.row{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:58px;position:relative;width:100%}
+.row + .row::before,.field + .field::before,.field + .row::before,.row + .field::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.row .grow{flex:1;min-width:0}
+.t1{font-size:17px;line-height:1.28;overflow-wrap:anywhere}
+.t1.b{font-weight:600}
+.t2{font-size:15px;color:var(--sub);line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.t3{font-size:13.5px;color:var(--sub);line-height:1.4}
+.chev{width:16px;height:16px;color:var(--faint);stroke-width:2.4}
+.gl{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--goldb);background:var(--navy)}
+.gl .ico{width:22px;height:22px}
+.dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:17px}
+.c-spot{background:#C9962E;color:#1B1303}.c-path{background:#0A8E9C}.c-hist{background:#5149C9}.c-farm{background:#1F7A54}.c-prot{background:#C0291C}
+.tag{display:inline-flex;align-items:center;font-size:13px;font-weight:700;padding:3px 9px;border-radius:8px;background:var(--fill);color:var(--sub);white-space:nowrap}
+.tag.red{background:var(--red-soft);color:var(--red)}.tag.ok{background:rgba(31,122,84,.13);color:var(--green)}.tag.amber{background:var(--amber-soft);color:var(--amber)}.tag.gold{background:var(--gold-soft);color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--btn);color:var(--on-btn);font-weight:700;font-size:17px;text-align:center}
+.btn.wide{width:100%}.btn.gold{background:linear-gradient(180deg,#E2C07A,#C9A04C);color:#1B1303}.btn.soft{background:var(--fill);color:var(--ink)}.btn.red{background:var(--red-soft);color:var(--red)}.btn.line{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
+.btn.sm{min-height:44px;padding:0 16px;font-size:16px;border-radius:13px}
+.btn .ico{width:21px;height:21px;stroke-width:2}
+.btn:active,button.row:active,a.row:active,.tile:active,.hcard:active{opacity:.6}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.acts .btn{flex:1;padding:0 14px;white-space:nowrap}
+.seg{display:flex;background:var(--fill);border-radius:13px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:42px;border-radius:10px;font-size:16px;font-weight:600;text-align:center;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.16)}
+@media (prefers-color-scheme:dark){.seg button.on{background:#2A3852}}
+.empty{text-align:center;padding:38px 24px;color:var(--sub);font-size:16px;line-height:1.45}
+.empty b{display:block;font-family:var(--serif);color:var(--ink);font-size:23px;font-weight:600;margin-bottom:6px}
+.empty .coin{width:64px;height:64px;margin-bottom:12px;color:var(--gold)}
+.note{display:flex;gap:12px;padding:14px 16px;border-radius:14px;background:var(--red-soft);font-size:16px;line-height:1.4}
+.note .ico{color:var(--red);margin-top:1px}.note.amber{background:var(--amber-soft)}.note.amber .ico{color:var(--amber)}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:sp .7s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* tab bar */
+#tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tabs);padding-bottom:var(--sab);display:flex;background:var(--card);border-top:1px solid var(--line);z-index:900}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--sub);position:relative}
+#tabs button.on{color:var(--ink)}
+#tabs button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--goldb)}
+#tabs .ico{width:26px;height:26px}
+
+/* gate */
+#gate{position:absolute;inset:0;z-index:3000;background:radial-gradient(120% 70% at 50% 0%,#1E3354 0%,#0F1B2D 55%,#0A1220 100%);color:#F6EFDF;display:none;flex-direction:column;align-items:center;padding:calc(var(--sat) + 48px) 26px calc(var(--sab) + 28px);overflow-y:auto;color-scheme:dark}
+#gate.on{display:flex}
+#gate .coin{width:92px;height:92px;color:#D9B56C}
+#gate h1{font-family:var(--serif);font-size:40px;font-weight:600;letter-spacing:-.02em;margin:18px 0 6px}
+#gate p{color:#AEB8C9;text-align:center;margin:0 0 28px;font-size:17px;max-width:300px}
+#gate .box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+#gate label{font-size:14px;font-weight:600;color:#AEB8C9;display:block;margin-bottom:6px}
+#gate input{width:100%;height:56px;border-radius:16px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;padding:0 16px;font-size:18px;outline:none}
+#gate input:focus{border-color:#D9B56C}
+#gate .who{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);font-size:19px;font-weight:600}
+#gate .link{color:#D9B56C;font-weight:600;text-align:center;padding:14px;font-size:17px}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;font-family:var(--serif);font-weight:600;font-size:19px;color:#1B1303;background:linear-gradient(160deg,#EBD08F,#B88A35);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--goldb)}
+
+/* home */
+.hello{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.hello .grow{flex:1;min-width:0}
+.hello small{display:block;font-size:14px;color:var(--sub);font-weight:600}
+.hello b{display:block;font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{border-radius:26px;overflow:hidden;background:linear-gradient(170deg,var(--navy2),var(--navy) 60%);color:var(--on-navy);box-shadow:var(--shadow);position:relative}
+#mini{height:178px;background:#1b2a42 repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 12px,transparent 12px 24px);pointer-events:none}
+#mini::after{content:"";position:absolute;left:0;right:0;top:98px;height:82px;background:linear-gradient(180deg,transparent,#172741);z-index:500;pointer-events:none}
+.hero .in{padding:4px 20px 20px;position:relative;z-index:600;margin-top:-18px}
+.hero .eyebrow{color:#D9B56C}
+.hero h2{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:-.02em;margin:3px 0 2px;line-height:1.12}
+.hero .t2{color:#AEB8C9}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+.kp button{background:rgba(255,255,255,.07);border-radius:14px;padding:11px 4px 9px;text-align:center}
+.kp b{display:block;font-family:var(--serif);font-size:27px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.kp span{font-size:12.5px;color:#AEB8C9;font-weight:600}
+.cond{display:flex;gap:14px;align-items:center;margin-top:14px;padding:16px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.cond .big{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1;min-width:64px;text-align:center}
+.cond .facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.hs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.hcard{flex:none;width:236px;height:176px;border-radius:20px;scroll-snap-align:start;position:relative;overflow:hidden;background:linear-gradient(160deg,var(--navy2),var(--navy)) center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;box-shadow:0 0 0 1px var(--line)}
+.hcard::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,24,0) 30%,rgba(8,14,24,.88))}
+.hcard > *{position:relative}
+.hcard b{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.15;display:block}
+.hcard span{font-size:13.5px;color:#D6DCE6;margin-top:3px;display:block}
+.hcard .tag{position:absolute;top:12px;left:12px;background:rgba(8,14,24,.7);color:#E8CF94;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.fcard{flex:none;width:150px;scroll-snap-align:start;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.fcard i{display:grid;place-items:center;height:118px;background:var(--fill) center/cover;color:var(--faint)}
+.fcard div{padding:10px 12px 12px}
+.fcard b{display:block;font-size:15.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard span{font-size:13px;color:var(--sub)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:16px;min-height:124px;box-shadow:0 0 0 1px var(--line)}
+.tile b{font-family:var(--serif);font-size:20px;font-weight:600;display:block;line-height:1.15}
+.tile span{font-size:14px;color:var(--sub);display:block;margin-top:3px;line-height:1.3}
+.pbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--fill);margin:12px 0 8px}
+.pbar i{display:block;height:100%}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--gold);font-size:17px;font-weight:600;margin:0 0 6px -6px;min-height:44px}
+.back .ico{transform:rotate(180deg);width:20px;height:20px;stroke-width:2.4}
+
+/* map */
+#v-map{overflow:hidden}
+#map{position:absolute;inset:0;background:#c9d0cf;z-index:1}
+.leaflet-container{font-family:var(--sans)}
+.leaflet-control-attribution{font-size:9px!important;background:transparent!important;color:rgba(255,255,255,.9)!important;text-shadow:0 0 2px #000,0 0 2px #000;margin:0 0 0 6px!important}
+.leaflet-control-attribution a{color:inherit!important}
+
+#searchbar{position:absolute;z-index:500;top:calc(var(--sat) + 10px);left:12px;right:12px;border-radius:18px;overflow:hidden;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow)}
+#searchbar form{display:flex;align-items:center;gap:10px;height:54px;padding:0 16px}
+#searchbar input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:17px}
+#searchbar input::placeholder{color:var(--sub)}
+#results{border-top:1px solid var(--line);max-height:42vh;overflow:auto;display:none}
+#results button{display:block;width:100%;padding:13px 16px;font-weight:600}
+#results button + button{border-top:1px solid var(--line)}
+#results small{display:block;color:var(--sub);font-size:14px;font-weight:400}
+#mside{position:absolute;z-index:450;right:12px;top:calc(var(--sat) + 78px);display:flex;flex-direction:column;gap:10px}
+#mside .grp{border-radius:16px;overflow:hidden;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow)}
+#mside button{width:58px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;font-weight:700;color:var(--ink);padding:6px 0}
+#mside button + button{border-top:1px solid var(--line)}
+#mside .z{font-size:28px;font-weight:400;line-height:1;min-height:50px}
+#aim{position:absolute;z-index:430;left:50%;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2.5px #fff,0 0 0 4px rgba(0,0,0,.35),0 0 0 4000px rgba(6,14,28,.42);display:none}
+#aim::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+#aim span{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#111A2A;font-size:13px;font-weight:700;padding:4px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.clabel{display:inline-block;background:#fff;color:#111A2A;font-size:13px;font-weight:700;padding:4px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);transform:translate(-50%,8px)}
+#cross{position:absolute;z-index:440;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;pointer-events:none;color:#fff;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000);display:none}
+#mdock{position:absolute;z-index:480;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+#mdock > *{pointer-events:auto}
+#mtools{display:flex;gap:8px;flex-wrap:wrap}
+#mtools button{min-height:44px;padding:0 15px 0 12px;border-radius:14px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+#mtools button.on{background:var(--navy);color:#F6EFDF}
+#mtools .ico{width:20px;height:20px}
+#mcard{border-radius:24px;background:var(--card);box-shadow:var(--shadow),0 0 0 1px var(--line);padding:18px;max-height:56vh;overflow-y:auto}
+#mcard h2{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:-.015em;margin:0;line-height:1.15}
+#mcard .t2{margin-top:4px}
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 4px}
+.cats button{border-radius:14px;padding:9px 2px 8px;text-align:center;background:var(--fill);position:relative}
+.cats button i{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 5px;box-shadow:0 0 0 2px var(--card)}
+.cats b{display:block;font-family:var(--serif);font-size:23px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.cats span{font-size:12px;font-weight:600;color:var(--sub)}
+.cats button.off{opacity:.42}.cats button.off b{text-decoration:line-through}
+#mapnote{position:absolute;z-index:440;left:12px;right:82px;top:calc(var(--sat) + 78px);border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.35;display:none;background:var(--glass);box-shadow:var(--shadow)}
+#pickbar{position:absolute;z-index:520;left:10px;right:10px;bottom:10px;border-radius:24px;padding:18px;display:none;background:var(--card);box-shadow:var(--shadow)}
+.mk{border-radius:50%;display:grid;place-items:center;color:#fff;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);width:30px;height:30px}
+.mk svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mk.farm{background:#1F7A54}.mk.hist{background:#5149C9}.mk.find{background:#111A2A;border-color:#D9B56C;color:#D9B56C;border-radius:9px}.mk.me{background:#0A7AFF;width:20px;height:20px;border-width:3px}
+.mk.spot{background:linear-gradient(160deg,#F0D592,#C9962E);color:#1B1303;width:40px;height:40px;font-family:var(--serif);font-size:19px;font-weight:700;box-shadow:0 0 0 5px rgba(217,181,108,.35),0 2px 8px rgba(0,0,0,.55)}
+.mk.sel{transform:scale(1.22);box-shadow:0 0 0 4px #fff,0 3px 12px rgba(0,0,0,.7)}
+
+/* sheets */
+#scrim{position:absolute;inset:0;background:rgba(6,12,22,.5);z-index:1000;opacity:0;pointer-events:none;transition:opacity .28s}
+#scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:1001;max-height:93%;display:flex;flex-direction:column;background:var(--bg);border-radius:26px 26px 0 0;transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+.sheet.tall{height:93%}
+.sheet.on{transform:none}.sheet.drag{transition:none}
+.sheet header{flex:none;padding:22px 18px 12px;display:flex;align-items:center;gap:10px;touch-action:none;position:relative}
+.sheet header::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--faint);opacity:.6}
+.sheet header h3{flex:1;font-family:var(--serif);font-size:24px;font-weight:600;margin:0;letter-spacing:-.015em;min-width:0;line-height:1.15}
+.sheet header .x{min-height:40px;padding:0 16px;border-radius:20px;background:var(--fill);font-size:16px;font-weight:700}
+.sheet .body{overflow-y:auto;padding:4px 18px calc(28px + var(--sab));-webkit-overflow-scrolling:touch;flex:1}
+.sheet h3.cap:first-child{margin-top:8px}
+.sheet iframe{flex:1;width:100%;border:0;background:#fff}
+.webfoot{flex:none;padding:10px 18px calc(12px + var(--sab));font-size:14px;color:var(--sub);display:flex;gap:10px;align-items:center}
+.radio{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--faint);color:var(--on-btn)}
+.row.sel .radio{background:var(--btn);box-shadow:none}.radio .ico{width:16px;height:16px;stroke-width:3;display:none}.row.sel .radio .ico{display:block}
+.sw{appearance:none;-webkit-appearance:none;width:56px;height:34px;border-radius:99px;background:var(--faint);position:relative;flex:none;transition:background .2s;cursor:pointer;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:#2E9E6B}.sw:checked::after{transform:translateX(22px)}
+input[type=range]{accent-color:var(--gold);width:100%;height:34px}
+.field{display:block;padding:11px 16px;position:relative}
+.field span{display:block;font-size:14px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.field input,.field select,.field textarea{width:100%;border:0;background:none;outline:none;padding:3px 0;resize:none;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.two .field + .field::before{top:10px;bottom:10px;left:0;right:auto;width:1px;height:auto}
+.photos{display:flex;gap:10px;flex-wrap:wrap}
+.photos .ph{width:96px;height:96px;border-radius:18px;background:var(--card) center/cover;position:relative;display:grid;place-items:center;align-content:center;gap:4px;color:var(--gold);font-size:14px;font-weight:700;text-align:center;box-shadow:inset 0 0 0 1.5px var(--line)}
+.photos .ph button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:17px;line-height:28px;text-align:center}
+.thumb{width:58px;height:58px;border-radius:14px;background:var(--fill) center/cover;flex:none;display:grid;place-items:center;color:var(--faint)}
+.hero-img{width:100%;border-radius:18px;display:block;margin-bottom:12px}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchips button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;background:var(--card);font-size:16px;font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.fchips button.on{background:var(--btn);color:var(--on-btn);box-shadow:none}
+ul.law{margin:0;padding:14px 16px 14px 36px;font-size:16px;line-height:1.45}
+ul.law li + li{margin-top:9px}
+#toast{position:absolute;z-index:4000;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-40px);background:#0F1B2D;color:#F6EFDF;padding:13px 20px;border-radius:18px;font-size:16px;font-weight:600;max-width:88%;text-align:center;opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,.9,.25,1);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(217,181,108,.4)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ask */
+#v-ask{flex-direction:column;overflow:hidden}
+#v-ask.on{display:flex}
+#askhead{flex:none;padding:calc(var(--sat) + 14px) 18px 4px}
+#asklog{flex:1;overflow-y:auto;padding:8px 18px 12px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.msg{max-width:90%;padding:12px 16px;border-radius:22px;font-size:17px;line-height:1.42;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--navy);color:#F6EFDF;border-bottom-right-radius:7px}
+.msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:7px;box-shadow:0 0 0 1px var(--line)}
+.msg.a p{margin:0 0 9px}.msg.a p:last-child{margin:0}.msg.a ul{margin:4px 0 9px;padding-left:22px}.msg.a li + li{margin-top:4px}
+.msg .mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.msg .mrow:first-of-type{margin-top:8px}
+.msg .src{font-size:13px;color:var(--sub);margin-top:9px;border-top:1px solid var(--line);padding-top:7px}
+.sugg{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.sugg button{background:var(--card);border-radius:18px;padding:15px 16px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:12px;box-shadow:0 0 0 1px var(--line)}
+.sugg button .ico{color:var(--gold);width:20px;height:20px}
+#askbar{flex:none;margin:0 12px 10px;border-radius:26px;display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 18px;background:var(--card);box-shadow:0 0 0 1.5px var(--line)}
+#askbar textarea{flex:1;border:0;background:none;outline:none;resize:none;max-height:120px;padding:10px 0;line-height:1.3;font-size:17px}
+#askbar button{width:44px;height:44px;border-radius:50%;background:var(--btn);color:var(--on-btn);display:grid;place-items:center;flex:none}
+#askbar button:disabled{background:var(--fill);color:var(--faint)}
+.dots{display:inline-flex;gap:5px;padding:5px 0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--faint);animation:bl 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+/* ---- component finish ---- */
+h1.lt,h2.st,.hero h2,.hello b,#mcard h2,.sheet header h3,.empty b,.tile b,.hcard b,.kp b,.cond .big,#gate h1{font-weight:700;letter-spacing:-.025em}
+.eyebrow{font-size:13px;font-weight:600;color:var(--sub);text-transform:none;letter-spacing:0}
+h3.cap{font-size:14px;font-weight:600;text-transform:none;letter-spacing:0}
+.btn{min-height:50px;border-radius:14px;font-weight:600}.btn.sm{min-height:40px;border-radius:12px}
+.btn.gold{background:var(--btn);color:var(--on-btn)}
+.group,.tile,.cond,.fcard,.msg.a,.sugg button,.hcard{box-shadow:none}
+#askbar{box-shadow:0 0 0 1px var(--line)}
+#tabs{background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+#tabs button.on{color:var(--btn)}#tabs button.on::before{display:none}
+.hero{background:var(--card);color:var(--ink);box-shadow:none;border-radius:22px}
+#mini{background:var(--fill)}#mini::after{background:linear-gradient(180deg,transparent,var(--card))}
+.hero .eyebrow,.hero .t2,.kp span{color:var(--sub)}
+.kp button{background:var(--fill)}
+.gl{background:var(--gold-soft);color:var(--btn)}
+.av{background:var(--fill);color:var(--ink);box-shadow:none;font-weight:600}
+.c-spot{background:#FF9500;color:#fff}.c-path{background:#30B0C7}.c-hist{background:#5856D6}.c-farm{background:#34C759}.c-prot{background:#FF3B30}
+.mk.spot{background:#FF9500;color:#fff;font-size:16px;font-weight:700;width:34px;height:34px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.mk.farm{background:#34C759}.mk.hist{background:#5856D6}.mk.find{background:#1C1C1E;border-color:#fff;color:#fff}
+.msg.u{background:var(--btn);color:#fff}
+#toast{background:rgba(44,44,46,.96);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);border-radius:16px;font-weight:500}
+#app.onmap #toast{top:calc(var(--sat) + 76px)}
+.hcard{background-color:#2C2C2E}.hcard .tag{color:#fff}
+.tag.gold{background:var(--amber-soft);color:var(--amber)}
+@media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
+#gate{background:var(--bg);color:var(--ink);color-scheme:light dark;padding-top:calc(var(--sat) + 84px);align-items:stretch}
+#gate .coin{display:none}
+#gate h1{font-size:34px;margin:0 0 6px}
+#gate p{color:var(--sub);text-align:left;margin:0 0 26px;max-width:none}
+#gate .box{max-width:none}
+#gate label{color:var(--sub)}
+#gate input{border:0;background:var(--card);color:var(--ink)}
+#gate input:focus{box-shadow:0 0 0 2px var(--btn)}
+#gate .who{background:var(--card);border:0}
+#gate .link{color:var(--btn)}
+/* map chrome: search, two controls, one card */
+#mside .grp{border-radius:13px}
+#mside button{width:46px;min-height:46px;padding:0;color:var(--btn)}
+#mtools{display:none}
+#mcard{border-radius:22px;padding:16px 18px 18px;box-shadow:var(--shadow)}
+#mcard h2{font-size:22px}
+.cats{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 0;padding:0 18px 2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:18px;background:var(--fill)}
+.cats button i{width:10px;height:10px;margin:0;box-shadow:none;flex:none}
+.cats span{font-size:15px;font-weight:600;color:var(--ink)}
+.cats b{display:inline;font-size:15px;font-weight:600;color:var(--sub)}
+.cats button.off{opacity:.38}.cats button.off b{text-decoration:none}
+.leaflet-bottom.leaflet-left{bottom:calc(var(--dock,200px) + 16px)}
+.leaflet-control-attribution{max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#aim{inset:0;left:0;top:0;width:auto;height:auto;transform:none;border-radius:0;box-shadow:none}
+#aim::before{display:none}
+#aim i{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#aim span{top:auto;transform:translate(-50%,0)}
+#aim span,.clabel{font-weight:600;border-radius:9px}
+#drawpad{position:absolute;inset:0;z-index:435;display:none;touch-action:none;cursor:crosshair}
+
+/* ---- welcome screen: a slow aerial view of a real site behind the sign-in card ---- */
+#app #gate{padding:0;background:#0b0f14;color:#fff;color-scheme:dark;display:none;flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden}
+#app #gate.on{display:flex}
+#gbgwrap{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#gbg{position:absolute;inset:-14%;background:#11161c;animation:drift 70s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.2) translate(-3%,2.5%)}}
+#gshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,.08) 26%,rgba(0,0,0,.5) 58%,rgba(0,0,0,.92) 100%)}
+#gcap{position:absolute;top:calc(var(--sat) + 14px);right:14px;font-size:12px;font-weight:600;color:rgba(255,255,255,.92);background:rgba(0,0,0,.4);padding:5px 10px;border-radius:10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#gtop{position:relative;flex:1;min-height:250px;padding:calc(var(--sat) + 64px) 24px 20px;display:flex;flex-direction:column;justify-content:flex-end}
+#app #gate h1{font-size:46px;font-weight:800;letter-spacing:-.04em;margin:0;line-height:1;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+#gtop .tag1{font-size:21px;font-weight:600;letter-spacing:-.02em;margin:10px 0 16px;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.6);max-width:300px;line-height:1.25}
+#gtop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+#gtop li{display:flex;align-items:center;gap:10px;font-size:15.5px;font-weight:500;color:rgba(255,255,255,.94);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#gtop li i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+#gtop li .ico{width:17px;height:17px;stroke-width:2}
+#gcard{position:relative;margin:0 12px calc(12px + var(--sab));padding:20px 20px 12px;border-radius:26px;background:rgba(30,30,32,.74);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.09)}
+#gcard h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 14px}
+#app #gate .box{max-width:none;gap:10px}
+#app #gate label{color:rgba(255,255,255,.7);font-size:13px;margin-bottom:5px}
+#app #gate input{height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.11);color:#fff;font-size:17px}
+#app #gate input::placeholder{color:rgba(255,255,255,.45)}
+#app #gate input:focus{box-shadow:0 0 0 2px #0A84FF}
+#app #gate .btn{background:#0A84FF;color:#fff}
+#app #gate .link{color:#4DA3FF;padding:12px 4px;font-size:15.5px;white-space:nowrap}
+#app #gate p{color:rgba(255,255,255,.7);margin:0;text-align:left}
+/* ---- home launchpad ---- */
+.start{background:var(--card);border-radius:22px;overflow:hidden}
+.start .in{padding:16px 18px 18px}
+.start h2{font-size:26px;font-weight:700;letter-spacing:-.025em;margin:2px 0 2px;line-height:1.15}
+.start #mini{height:150px}
+.start #mini::after{top:90px;height:62px}
+.hfield{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:14px;background:var(--fill);margin-top:14px}
+.hfield input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:17px;color:var(--ink)}
+.hfield input::placeholder{color:var(--sub)}
+.launch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.launch button{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:118px;text-align:left}
+.launch i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.launch b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.launch span{display:block;font-size:13.5px;color:var(--sub);line-height:1.3;margin-top:2px}
+.launch button:active{opacity:.6}
+.fam{flex:none;width:260px;height:190px;border-radius:20px;scroll-snap-align:start;position:relative;overflow:hidden;background:#2C2C2E center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;text-align:left}
+.fam::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.85))}
+.fam > *{position:relative}
+.fam b{font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.15;display:block}
+.fam span{font-size:13.5px;color:rgba(255,255,255,.85);margin-top:3px;display:block}
+.fam em{position:absolute;top:12px;left:12px;font-style:normal;font-size:12px;font-weight:600;background:rgba(0,0,0,.5);padding:4px 9px;border-radius:9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-coin" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="32" r="22.500" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="1.500 4.400" stroke-linecap="round"/><path d="M32 13v38M13 32h38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g fill="currentColor"><circle cx="22.500" cy="22.500" r="2.300"/><circle cx="41.500" cy="22.500" r="2.300"/><circle cx="22.500" cy="41.500" r="2.300"/><circle cx="41.500" cy="41.500" r="2.300"/></g></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.500 11 12 3.500l8.500 7.500M5.500 9.500V20H10v-5.500h4V20h4.500V9.500"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4h13A1.500 1.500 0 0 1 20 5.500v9a1.500 1.500 0 0 1-1.500 1.500H11l-4.500 4v-4h-1A1.500 1.500 0 0 1 4 14.500z"/><path d="M9.800 8.300a2.300 2.300 0 1 1 3.200 2.100c-.6.300-1 .7-1 1.400M12 13.800v.1"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 6.500v11M6.500 12h11"/></symbol>
+  <symbol id="i-land" viewBox="0 0 24 24"><path d="M3 20V10l5-4 5 4v10M13 20v-7h8v7M3 20h18M7 20v-4h2v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m20 20-4.500-4.500"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.500 2.500 20h19L12 3.500zM12 10v4.500M12 17.300v.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+  <symbol id="i-mon" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9h18L12 3 3 9z"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-old" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h3"/></symbol>
+  <symbol id="i-ground" viewBox="0 0 24 24"><path d="M2.500 17c3-5 5-5 7-2s4 2 6-3 4-4 6 0M2.500 20.500h19"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.2M4 12h.2M4 17.500h.2"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19 4 20zM14 6.500l3.500 3.500"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M5.300 18.700 7 17M17 7l1.700-1.700"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <section class="view on" id="v-home"><div class="pad" id="home-body"></div></section>
+
+  <section class="view" id="v-map">
+    <div id="map"></div>
+    <div id="aim"><i></i><span></span></div>
+    <div id="drawpad" aria-label="Draw around the land with one finger"></div>
+    <div id="searchbar">
+      <form id="searchform"><svg class="ico" style="color:var(--sub)"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search a village or postcode" autocomplete="off" enterkeyhint="search" aria-label="Search a village, postcode or grid reference"></form>
+      <div id="results"></div>
+    </div>
+    <div id="mside"><div class="grp"><button id="b-style" aria-label="Map layers"><svg class="ico"><use href="#i-layers"/></svg></button><button id="b-loc" aria-label="Find me"><svg class="ico"><use href="#i-loc"/></svg></button></div></div>
+    <div id="mapnote"><b style="display:block">Map pictures are blocked here</b>This happens inside a file preview. Open the app from its web link in Safari.</div>
+    <svg id="cross" class="ico"><use href="#i-cross"/></svg>
+    <div id="mdock">
+      <div id="mtools"></div>
+      <div id="mcard"></div>
+    </div>
+    <div id="pickbar"><h2 class="serif" style="margin:0;font-size:22px">Where did you find it?</h2><div class="t2">Move the map until the cross is on the spot.</div><div class="t1 b num" id="pickgrid" style="margin-top:8px"></div><div class="acts"><button class="btn" id="pick-ok">Use this spot</button><button class="btn soft" id="pick-no" style="flex:0 0 auto">Cancel</button></div></div>
+  </section>
+
+  <section class="view" id="v-ask">
+    <div id="askhead"><h1 class="lt" style="margin-bottom:2px">Ask</h1><div class="t3" id="askmode"></div></div>
+    <div id="asklog"></div>
+    <form id="askbar"><textarea id="askq" rows="1" placeholder="Type your question" aria-label="Type your question"></textarea><button id="asksend" aria-label="Send" disabled><svg class="ico" style="stroke-width:2.6"><use href="#i-up"/></svg></button></form>
+  </section>
+
+  <section class="view" id="v-finds"><div class="pad"><h1 class="lt">My finds</h1><div id="finds-body"></div></div></section>
+
+  <section class="view" id="v-land"><div class="pad">
+    <h1 class="lt">Land</h1>
+    <div class="seg" id="cseg"><button data-k="near" class="on">Farms nearby</button><button data-k="saved">My landowners</button></div>
+    <div id="contacts-body" style="margin-top:18px"></div>
+  </div></section>
+
+  <section class="view" id="v-ref"><div class="pad">
+    <button class="back" data-go="home"><svg class="ico"><use href="#i-chev"/></svg>Home</button>
+    <h1 class="lt">Guide</h1>
+    <div id="ref-body"></div>
+  </div></section>
+
+  <nav id="tabs">
+    <button data-v="home" class="on"><svg class="ico"><use href="#i-home"/></svg>Home</button>
+    <button data-v="map"><svg class="ico"><use href="#i-map"/></svg>Map</button>
+    <button data-v="finds"><svg class="ico"><use href="#i-find"/></svg>Finds</button>
+    <button data-v="land"><svg class="ico"><use href="#i-land"/></svg>Land</button>
+    <button data-v="ask"><svg class="ico"><use href="#i-ask"/></svg>Ask</button>
+  </nav>
+
+  <div id="scrim"></div>
+  <div class="sheet" id="s-detail"><header><h3 id="detail-title"></h3><button class="x" data-close>Done</button></header><div class="body" id="detail-body"></div></div>
+  <div class="sheet tall" id="s-web"><header><h3 id="web-title"></h3><button class="x" data-close>Done</button></header><div id="web-top" style="padding:0 18px 12px"></div><iframe id="web-frame" title="Viewer" referrerpolicy="no-referrer"></iframe><div class="webfoot"><span style="flex:1" id="web-credit"></span><a id="web-out" target="_blank" rel="noopener">Blank? Open in Safari</a></div></div>
+  <div class="sheet" id="s-find"><header><h3 id="find-title">Log a find</h3><button class="x" data-close>Cancel</button></header>
+    <div class="body"><form id="findform">
+      <div class="photos" id="f-photos"></div>
+      <input type="file" id="f-file" accept="image/*" multiple hidden>
+      <h3 class="cap">What is it</h3>
+      <div class="group">
+        <label class="field"><span>What did you find?</span><input id="f-name" placeholder="Silver penny" required></label>
+        <div class="two"><label class="field"><span>Period</span><select id="f-period"></select></label><label class="field"><span>Material</span><select id="f-material"></select></label></div>
+        <div class="two"><label class="field"><span>Depth (cm)</span><input id="f-depth" type="number" inputmode="decimal" min="0" max="300" placeholder="15"></label><label class="field"><span>Date found</span><input id="f-date" type="date"></label></div>
+      </div>
+      <h3 class="cap">Where</h3>
+      <div class="group">
+        <div class="row"><div class="gl"><svg class="ico"><use href="#i-pin"/></svg></div><div class="grow"><div class="t1 b num" id="f-grid">–</div><div class="t2" id="f-ll"></div></div></div>
+        <div class="row" style="gap:10px"><button type="button" class="btn sm soft" id="f-usegps" style="flex:1">Use my location</button><button type="button" class="btn sm soft" id="f-pick" style="flex:1">Pick on map</button></div>
+        <label class="field"><span>Whose land?</span><input id="f-land" placeholder="Manor Farm, top field" list="landlist"><datalist id="landlist"></datalist></label>
+      </div>
+      <div id="f-warn" style="margin-top:12px"></div>
+      <h3 class="cap">Record keeping</h3>
+      <div class="group">
+        <div class="row"><div class="grow"><div class="t1">Could be Treasure</div><div class="t2">Gold or silver over 300 years old, or a hoard</div></div><input type="checkbox" class="sw" id="f-treasure" aria-label="Could be Treasure"></div>
+        <label class="field"><span>PAS record number, if you have one</span><input id="f-pas" placeholder="WILT-1A2B3C"></label>
+        <label class="field"><span>Notes</span><textarea id="f-notes" rows="3" placeholder="Signal, soil, condition"></textarea></label>
+      </div>
+      <button class="btn wide" style="margin-top:22px">Save find</button>
+    </form></div>
+  </div>
+  <div id="gate"></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=(n,st='')=>`<svg class="ico" style="${st}"><use href="#i-${n}"/></svg>`;
+const chev=()=>`<svg class="ico chev"><use href="#i-chev"/></svg>`;
+const coin=()=>`<svg class="ico" style="width:40px;height:40px;color:var(--faint);stroke-width:1.3;margin-bottom:10px"><use href="#i-find"/></svg>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let toastT; function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+const LS={get(k,d){try{const v=localStorage.getItem('hm.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('hm.'+k,JSON.stringify(v))}catch(e){}}};
+function dist(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R}
+const fmtDist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const safeUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return''}};
+const cssUrl=u=>{const s=safeUrl(u);return s?`url('${s.replace(/['()\\\s]/g,encodeURIComponent)}')`:'none'};
+const telHref=p=>'tel:'+String(p).split(/[;,]/)[0].replace(/[^\d+]/g,'');
+const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const jget=async(u,ms=9000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,headers:{'Accept-Language':'en-GB'}});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const plural=(n,w,p)=>n+' '+(n===1?w:(p||w+'s'));
+
+/* ============ GEO: WGS84 <-> OS National Grid ============ */
+/*GEO-START*/
+const GEO=(()=>{
+  const rad=Math.PI/180, W={a:6378137,b:6356752.314245}, A={a:6377563.396,b:6356256.909};
+  const F0=0.9996012717, phi0=49*rad, lam0=-2*rad, N0=-100000, E0=400000;
+  const toCart=(lat,lon,e)=>{const p=lat*rad,l=lon*rad,e2=1-e.b*e.b/(e.a*e.a),nu=e.a/Math.sqrt(1-e2*Math.sin(p)**2);return[nu*Math.cos(p)*Math.cos(l),nu*Math.cos(p)*Math.sin(l),nu*(1-e2)*Math.sin(p)]};
+  const toLL=(x,y,z,e)=>{const e2=1-e.b*e.b/(e.a*e.a),p=Math.hypot(x,y);let phi=Math.atan2(z,p*(1-e2));for(let i=0;i<8;i++){const nu=e.a/Math.sqrt(1-e2*Math.sin(phi)**2);phi=Math.atan2(z+e2*nu*Math.sin(phi),p)}return[phi/rad,Math.atan2(y,x)/rad]};
+  const helmert=(x,y,z,sg)=>{const tx=-446.448*sg,ty=125.157*sg,tz=-542.060*sg,s=20.4894e-6*sg,rx=-0.1502/3600*rad*sg,ry=-0.2470/3600*rad*sg,rz=-0.8421/3600*rad*sg;return[tx+(1+s)*x-rz*y+ry*z,ty+rz*x+(1+s)*y-rx*z,tz-ry*x+rx*y+(1+s)*z]};
+  const n=(A.a-A.b)/(A.a+A.b), e2=1-A.b*A.b/(A.a*A.a);
+  const Marc=phi=>{const d=phi-phi0,s=phi+phi0;return A.b*F0*((1+n+1.25*n*n+1.25*n**3)*d-(3*n+3*n*n+21/8*n**3)*Math.sin(d)*Math.cos(s)+(15/8*n*n+15/8*n**3)*Math.sin(2*d)*Math.cos(2*s)-35/24*n**3*Math.sin(3*d)*Math.cos(3*s))};
+  function toEN(lat,lon){
+    const c=toCart(lat,lon,W), h=helmert(c[0],c[1],c[2],1), ll=toLL(h[0],h[1],h[2],A);
+    const phi=ll[0]*rad, dl=ll[1]*rad-lam0, sin=Math.sin(phi), cos=Math.cos(phi), tan=Math.tan(phi);
+    const nu=A.a*F0/Math.sqrt(1-e2*sin*sin), rho=A.a*F0*(1-e2)/Math.pow(1-e2*sin*sin,1.5), eta2=nu/rho-1;
+    const I=Marc(phi)+N0, II=nu/2*sin*cos, III=nu/24*sin*cos**3*(5-tan*tan+9*eta2), IIIA=nu/720*sin*cos**5*(61-58*tan*tan+tan**4);
+    const IV=nu*cos, V=nu/6*cos**3*(nu/rho-tan*tan), VI=nu/120*cos**5*(5-18*tan*tan+tan**4+14*eta2-58*tan*tan*eta2);
+    return {E:E0+IV*dl+V*dl**3+VI*dl**5, N:I+II*dl*dl+III*dl**4+IIIA*dl**6};
+  }
+  function fromEN(E,N){
+    let phi=(N-N0)/(A.a*F0)+phi0, M=Marc(phi), k=0;
+    while(Math.abs(N-N0-M)>=0.00001&&k++<50){phi=(N-N0-M)/(A.a*F0)+phi;M=Marc(phi)}
+    const sin=Math.sin(phi), cos=Math.cos(phi), tan=Math.tan(phi), sec=1/cos;
+    const nu=A.a*F0/Math.sqrt(1-e2*sin*sin), rho=A.a*F0*(1-e2)/Math.pow(1-e2*sin*sin,1.5), eta2=nu/rho-1, dE=E-E0;
+    const VII=tan/(2*rho*nu), VIII=tan/(24*rho*nu**3)*(5+3*tan*tan+eta2-9*tan*tan*eta2), IX=tan/(720*rho*nu**5)*(61+90*tan*tan+45*tan**4);
+    const X=sec/nu, XI=sec/(6*nu**3)*(nu/rho+2*tan*tan), XII=sec/(120*nu**5)*(5+28*tan*tan+24*tan**4), XIIA=sec/(5040*nu**7)*(61+662*tan*tan+1320*tan**4+720*tan**6);
+    const p=phi-VII*dE*dE+VIII*dE**4-IX*dE**6, l=lam0+X*dE-XI*dE**3+XII*dE**5-XIIA*dE**7;
+    const c=toCart(p/rad,l/rad,A), h=helmert(c[0],c[1],c[2],-1), ll=toLL(h[0],h[1],h[2],W);
+    return {lat:ll[0],lon:ll[1]};
+  }
+  function gridRef(lat,lon,digits=8){
+    const {E,N}=toEN(lat,lon); if(!(E>=0&&E<700000&&N>=0&&N<1300000)) return '';
+    const e1=Math.floor(E/100000), n1=Math.floor(N/100000);
+    let l1=(19-n1)-(19-n1)%5+Math.floor((e1+10)/5), l2=(19-n1)*5%25+e1%5;
+    if(l1>7)l1++; if(l2>7)l2++;
+    const d=digits/2, div=10**(5-d), pad=v=>String(Math.floor((v%100000)/div)).padStart(d,'0');
+    return String.fromCharCode(65+l1,65+l2)+' '+pad(E)+' '+pad(N);
+  }
+  function parseRef(s){
+    const m=String(s).toUpperCase().replace(/\s+/g,'').match(/^([HJNOST])([A-HJ-Z])(\d{2,10})$/); if(!m||m[3].length%2) return null;
+    let l1=m[1].charCodeAt(0)-65, l2=m[2].charCodeAt(0)-65; if(l1>7)l1--; if(l2>7)l2--;
+    const e1=((l1-2)%5)*5+(l2%5), n1=19-Math.floor(l1/5)*5-Math.floor(l2/5);
+    const d=m[3].length/2, mult=10**(5-d), half=d<5?mult/2:0;
+    return fromEN(e1*100000+(+m[3].slice(0,d))*mult+half, n1*100000+(+m[3].slice(d))*mult+half);
+  }
+  return {toEN,fromEN,gridRef,parseRef};
+})();
+/*GEO-END*/
+
+/* ============ storage and accounts (kept on this device) ============ */
+const DB={db:null,mem:{finds:[],contacts:[]},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('hammered',1);r.onupgradeneeded=()=>{for(const s of['finds','contacts'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null}},
+  run(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode),rq=fn(t.objectStore(store));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})},
+  async all(s){return this.db?this.run(s,'readonly',o=>o.getAll()):this.mem[s].slice()},
+  async put(s,v){if(this.db)return this.run(s,'readwrite',o=>o.put(v));const a=this.mem[s],i=a.findIndex(x=>x.id===v.id);i>=0?a[i]=v:a.push(v)},
+  async del(s,id){if(this.db)return this.run(s,'readwrite',o=>o.delete(id));this.mem[s]=this.mem[s].filter(x=>x.id!==id)}
+};
+let finds=[], saved=[], me=null;
+/* Accounts and sync. The key below is the project's public (anon) key: row-level security limits every user to their own rows. */
+const SB_URL='https://loeeegzakuplrjsualot.supabase.co', SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvZWVlZ3pha3VwbHJqc3VhbG90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNjM1OTUsImV4cCI6MjExMzYzOTU5NX0.8zzcEFIEy2nPuNPs4p7o-WQLrBnasM8YB63KExkNOlY';
+let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
+const HERE=location.origin+location.pathname;
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
+const myName=()=>me?me.name:'';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+async function loadMine(){const f=await DB.all('finds').catch(()=>[]),c=await DB.all('contacts').catch(()=>[]);
+  if(!me.offline&&!LS.get('adopted',false)){for(const [st,arr] of [['finds',f],['contacts',c]])for(const r of arr)if(!r.owner||!UUID.test(r.owner)){r.owner=me.id;r.dirty=true;r.updated=r.updated||Date.now();await DB.put(st,r).catch(()=>{})}LS.set('adopted',true)}
+  finds=f.filter(r=>r.owner===me.id);saved=c.filter(r=>r.owner===me.id)}
+const authMsg=e=>{const m=String(e&&e.message||e||'');return /invalid login/i.test(m)?'That email or password is not right.':/not confirmed/i.test(m)?'Please confirm your email first. Check your inbox for the link.':/already registered|already exists/i.test(m)?'That email already has an account. Sign in instead.':/at least|weak|password should/i.test(m)?'Choose a longer password, at least 8 characters.':/email rate limit|over_email_send/i.test(m)?'The sign-up email limit has been reached for this hour. Try again later, or sign in if you already confirmed your email.':/rate limit|too many/i.test(m)?'Too many tries. Please wait a few minutes.':/fetch|network|load failed/i.test(m)?'Cannot reach the server. Check your connection and try again.':m||'Something went wrong. Please try again.'};
+const GATE_VIEWS=[[50.6947,-2.4697,16.2,'Maiden Castle, Dorset'],[51.0934,-1.8048,16.4,'Old Sarum, Wiltshire'],[51.4286,-1.8542,16.2,'Avebury, Wiltshire'],[51.5776,-1.5667,16.4,'Uffington Castle, Oxfordshire']];
+let gateMap=null;
+function gateShell(){const g=$('#gate');if($('#gcard'))return;const v=GATE_VIEWS[Math.floor(Math.random()*GATE_VIEWS.length)];
+  g.innerHTML=`<div id="gbgwrap"><div id="gbg"></div><div id="gshade"></div></div><div id="gcap">${v[3]}</div>
+  <div id="gtop"><h1>Hammered</h1><div class="tag1">Find where history is hiding.</div>
+  <ul><li><i style="background:#FF9500">${ico('search')}</i>Recommended spots on any land you choose</li><li><i style="background:#5856D6">${ico('old')}</i>Old maps, lost paths and historic sites</li><li><i style="background:#34C759">${ico('land')}</i>The farms to ask, with phone numbers</li><li><i style="background:#0A84FF">${ico('find')}</i>Your finds, saved on every device</li></ul></div>
+  <div id="gcard"></div>`;
+  setTimeout(()=>{try{gateMap=L.map('gbg',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,tap:false,zoomSnap:.1,fadeAnimation:true}).setView([v[0],v[1]],v[2]);xyz(BASES.sat.url,{maxNativeZoom:19,maxZoom:20}).addTo(gateMap)}catch(e){}},30)}
+function gateDone(){$('#gate').classList.remove('on');setTimeout(()=>{try{gateMap&&gateMap.remove()}catch(e){}gateMap=null;$('#gate').innerHTML=''},50)}
+function gate(mode){
+  const g=$('#gate');g.classList.add('on');gateShell();const c=$('#gcard');
+  if(!sb){c.innerHTML=`<h2>You are offline</h2><p>Connect to the internet to sign in for the first time. After that the app works without signal.</p><div class="box" style="margin-top:14px"><button class="btn wide" id="g-retry">Try again</button></div>`;$('#g-retry').onclick=()=>location.reload();return}
+  if(mode==='signup')c.innerHTML=`<h2>Create your account</h2>
+    <form class="box" id="g-form"><div><label for="g-name">Your first name</label><input id="g-name" autocomplete="given-name" required maxlength="30"></div>
+    <div><label for="g-email">Email</label><input id="g-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required></div>
+    <div><label for="g-pass">Password</label><input id="g-pass" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
+    <button class="btn wide" style="margin-top:6px">Create account</button><button type="button" class="link" id="g-swap">I already have an account</button></form>`;
+  else c.innerHTML=`<h2>Welcome back</h2>
+    <form class="box" id="g-form"><div><label for="g-email">Email</label><input id="g-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required></div>
+    <div><label for="g-pass">Password</label><input id="g-pass" type="password" autocomplete="current-password" required></div>
+    <button class="btn wide" style="margin-top:6px">Sign in</button>
+    <div style="display:flex;justify-content:space-between"><button type="button" class="link" id="g-swap">Create an account</button><button type="button" class="link" id="g-forgot" style="font-weight:400">Forgot password?</button></div></form>`;
+  const last=LS.get('lastEmail','');if(last&&mode!=='signup')$('#g-email').value=last;
+  $('#g-swap').onclick=()=>gate(mode==='signup'?'signin':'signup');
+  const fg=$('#g-forgot');if(fg)fg.onclick=async()=>{const em=$('#g-email').value.trim();if(!em){toast('Type your email first, then tap Forgot password.',4200);return}const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:HERE});toast(error?authMsg(error):'Check your email for a link to set a new password.',6000)};
+  $('#g-form').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('.btn'),lab=btn.textContent;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+    const email=$('#g-email').value.trim(),password=$('#g-pass').value;LS.set('lastEmail',email);
+    try{if(mode==='signup'){const name=$('#g-name').value.trim();const {data,error}=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:HERE}});if(error)throw error;
+        if(data.session)await enter(data.user,true);else{gate('signin');$('#g-email').value=email;toast('Nearly there. Check your email and tap the link, then sign in.',8000)}}
+      else{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await enter(data.user)}}
+    catch(err){toast(authMsg(err),5200);btn.disabled=false;btn.textContent=lab}};
+}
+async function enter(user,fresh,offline){
+  me={id:user.id,email:user.email||'',name:(user.user_metadata&&user.user_metadata.name)||user.name||String(user.email||'You').split('@')[0],offline:!!offline};me.big=LS.get('big.'+me.id,false);
+  LS.set('lastUser',{id:me.id,email:me.email,name:me.name});$('#app').classList.toggle('big',!!me.big);
+  await loadMine();gateDone();chat.length=0;drawFinds();go('home');
+  if(fresh)toast('Welcome, '+me.name);else if(offline)toast('You are offline. Your finds will sync when you reconnect.',4600);
+  runSync();
+}
+if(sb)sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY')setTimeout(()=>{openSheet('detail','Set a new password',`<form id="newpass"><div class="group"><label class="field"><span>New password</span><input id="np" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label></div><button class="btn wide" style="margin-top:18px">Save password</button></form>`);
+    $('#newpass').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.updateUser({password:$('#np').value});toast(error?authMsg(error):'Password saved');if(!error)closeSheets()}},600);
+  if(ev==='SIGNED_IN'&&me&&me.offline){me.offline=false;runSync()}
+});
+
+/* sync: the phone is the working copy. Changes are saved here first and sent when a connection is available. */
+const sync={state:'idle',at:0,err:''};
+const phash=u=>{let h=5381;const st=Math.max(1,Math.floor(u.length/4000));for(let i=0;i<u.length;i+=st)h=((h<<5)+h+u.charCodeAt(i))>>>0;return h.toString(36)+u.length.toString(36)};
+const dataUrlToBlob=async u=>(await fetch(u)).blob();
+const blobToDataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+const tomb=()=>LS.get('tomb.'+me.id,{finds:[],contacts:[]});
+function markDeleted(store,id){const t=tomb();t[store].push(id);LS.set('tomb.'+me.id,t);queueSync()}
+const syncMsg=e=>{const m=String(e&&(e.message||e.error_description)||e||''),c=e&&e.code;return c==='PGRST205'||c==='42P01'||/could not find the table|does not exist/i.test(m)?'The online database is not set up yet.':c==='42501'||/permission denied|row-level security/i.test(m)?'The online database is refusing access. Its set-up needs re-running.':/bucket/i.test(m)?'Photo storage is not set up yet.':/fetch|network|load failed|timeout/i.test(m)?'Cannot reach the server.':m.slice(0,120)||'Sync failed.'};
+let syncT=null, syncing=false;
+function queueSync(ms=1200){clearTimeout(syncT);syncT=setTimeout(runSync,ms)}
+function syncLine(){return sync.state==='busy'?'Syncing…':me&&me.offline?'Offline. Changes are saved on this device':sync.state==='error'?sync.err+' Your finds are safe on this device.':sync.at?'Synced '+new Date(sync.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):navigator.onLine===false?'Offline. Changes are saved on this device':'Not synced yet'}
+function paintSync(){const el=$('#syncline');if(el)el.textContent=syncLine()}
+async function runSync(){
+  if(!sb||!me||syncing)return;if(navigator.onLine===false){paintSync();return}
+  syncing=true;sync.state='busy';paintSync();const uid=me.id;let changed=false;
+  try{
+    const {data:ss}=await sb.auth.getSession();if(!ss||!ss.session)throw new Error('Please sign in again.');me.offline=false;
+    for(const [store,table] of [['finds','finds'],['contacts','landowners']]){
+      const t=tomb();if(t[store].length){const {error}=await sb.from(table).upsert(t[store].map(id=>({user_id:uid,id,data:{},deleted:true,updated_at:new Date().toISOString()})),{onConflict:'user_id,id'});if(error)throw error;t[store]=[];LS.set('tomb.'+uid,t)}
+      const arr=store==='finds'?finds:saved;
+      for(const r of arr.filter(x=>x.dirty)){
+        const data=Object.assign({},r);delete data.dirty;delete data.owner;delete data.pmap;
+        if(store==='finds'){r.pmap=r.pmap||{};const paths=[];for(const ph of r.photos||[]){const h=phash(ph);if(!r.pmap[h]){const path=`${uid}/${r.id}/${h}.jpg`;const {error}=await sb.storage.from('photos').upload(path,await dataUrlToBlob(ph),{upsert:true,contentType:'image/jpeg'});if(error)throw error;r.pmap[h]=path}paths.push(r.pmap[h])}data.photos=paths}
+        const {error}=await sb.from(table).upsert({user_id:uid,id:r.id,data,deleted:false,updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(error)throw error;
+        r.dirty=false;await DB.put(store,r)}
+      const {data:rows,error}=await sb.from(table).select('id,data,deleted');if(error)throw error;
+      for(const row of rows||[]){const cur=store==='finds'?finds:saved,i=cur.findIndex(x=>x.id===row.id),loc=i>=0?cur[i]:null;
+        if(row.deleted){if(loc&&!loc.dirty){cur.splice(i,1);await DB.del(store,row.id);changed=true}continue}
+        const d=row.data||{};if(loc&&(loc.dirty||(loc.updated||0)>=(d.updated||0)))continue;
+        const rec=Object.assign({},d,{id:row.id,owner:uid,dirty:false});
+        if(store==='finds'){rec.photos=[];rec.pmap={};for(const path of d.photos||[]){let url=null;if(loc&&loc.pmap){const hit=Object.keys(loc.pmap).find(h=>loc.pmap[h]===path);if(hit)url=(loc.photos||[]).find(u=>phash(u)===hit)||null}
+            if(!url){const {data:blob,error:e2}=await sb.storage.from('photos').download(path);if(e2||!blob)continue;url=await blobToDataUrl(blob)}rec.photos.push(url);rec.pmap[phash(url)]=path}
+          if(typeof rec.lat!=='number'||typeof rec.lon!=='number')continue;rec.grid=GEO.gridRef(rec.lat,rec.lon,10)}
+        if(i>=0)cur[i]=rec;else cur.push(rec);await DB.put(store,rec);changed=true}
+    }
+    sync.state='ok';sync.at=Date.now();sync.err='';
+  }catch(e){const first=sync.state!=='error'&&!sync.err;sync.state='error';sync.err=syncMsg(e);if(first&&!/reach the server/.test(sync.err))toast(sync.err,5000)}
+  syncing=false;paintSync();
+  if(changed){drawFinds();const v=($('.view.on')||{}).id;if(v==='v-home')renderHome();if(v==='v-finds')renderFinds();if(v==='v-land')renderContacts()}
+}
+addEventListener('online',()=>queueSync(400));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me)queueSync(600)});
+function accountSheet(){
+  openSheet('detail','Your account',`<div style="display:flex;align-items:center;gap:16px;margin:4px 0 18px"><span class="av" style="width:60px;height:60px;font-size:24px">${esc(initials(me.name))}</span><div style="min-width:0"><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">${esc(me.name)}</div><div class="t2">${esc(me.email)}</div></div></div>
+  <div class="group"><div class="row"><div class="grow"><div class="t1">${plural(finds.length,'find')} · ${plural(saved.length,'landowner')}</div><div class="t2" id="syncline">${esc(syncLine())}</div></div><button class="btn sm soft" id="a-sync">Sync now</button></div></div>
+  <div class="group" style="margin-top:18px"><div class="row"><div class="grow"><div class="t1">Larger text</div><div class="t2">Makes everything easier to read</div></div><input type="checkbox" class="sw" id="a-big" ${me.big?'checked':''} aria-label="Larger text"></div></div>
+  <h3 class="cap">Your records</h3><div class="group"><button class="row" id="a-csv"><div class="grow t1">Export finds as a spreadsheet</div>${ico('down','color:var(--btn)')}</button><button class="row" id="a-json"><div class="grow t1">Save a backup file</div>${ico('down','color:var(--btn)')}</button><button class="row" id="a-imp"><div class="grow t1">Restore a backup file</div>${chev()}</button></div><input type="file" id="x-file" accept="application/json,.json" hidden>
+  <p class="foot">Your finds, photos and landowners are saved to your account and are private to you. Sign in on any phone or computer to see them. Finds logged without signal are kept on the device and sent when you are back online.</p>
+  <div class="acts"><button class="btn soft" id="a-out" style="color:var(--red)">Sign out</button></div>`);
+  $('#a-big').onchange=e=>{me.big=e.target.checked;LS.set('big.'+me.id,me.big);$('#app').classList.toggle('big',me.big)};
+  $('#a-sync').onclick=()=>{if(navigator.onLine===false){toast('You are offline. It will sync when you reconnect.');return}runSync()};
+  $('#a-csv').onclick=exportCSV;$('#a-json').onclick=()=>download('hammered-'+me.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'hammered',v:1,finds:finds.map(f=>{const o=Object.assign({},f);delete o.dirty;delete o.pmap;return o}),contacts:saved}),'application/json');
+  $('#a-imp').onclick=()=>$('#x-file').click();$('#x-file').onchange=importBackup;
+  $('#a-out').onclick=async function(){const pending=finds.some(f=>f.dirty)||saved.some(c=>c.dirty);if(pending&&!this.dataset.sure){this.dataset.sure=1;this.textContent='Some changes have not synced. Tap again to sign out';return}
+    closeSheets();try{if(sb)await sb.auth.signOut()}catch(e){}me=null;LS.set('lastUser',null);finds=[];saved=[];drawFinds();gate('signin')};
+}
+
+/* ============ state ============ */
+const S=Object.assign({v:3,base:'sat',labels:true,spots:true,paths:true,hist:true,farms:true,prot:true,ground:false,lidarOp:.85,R:1000,ovl:'',ovlOp:.8},(o=>o&&o.v===3?o:{})(LS.get('layers',null)));
+const saveS=()=>LS.set('layers',S);
+let mtKey=LS.get('mtKey',''), aiKey=LS.get('aiKey','');
+const scan={at:null,center:null,R:0,poly:null,area:0,contacts:[],heritage:[],paths:[],leads:[],wiki:[],county:'',place:'',wx:null};
+let monuments=[], monFail=false, mode='aim', sel=null, scanning=false, pick=false, drawn=null;
+const layerHealth={};
+const RADII=[[500,'½ km'],[1000,'1 km'],[2000,'2 km'],[5000,'5 km']];
+const rLabel=r=>(RADII.find(x=>x[0]===r)||[0,(r/1000)+' km'])[1];
+const fmtArea=m2=>{const ac=m2/4046.86;return ac<250?'about '+(ac<10?ac.toFixed(1):Math.round(ac))+' acres':'about '+(m2/1e6).toFixed(1)+' km²'};
+const whereTxt=()=>scan.poly?'In your drawn area':'Within '+rLabel(scan.R);
+const walk=r=>{const m=Math.round(2*r/80/5)*5;return m>=60?'about '+(m/60).toFixed(m%60?1:0)+' hours':'about '+m+' minutes'};
+
+/* ============ map ============ */
+function tileWithFallback(coords,done){const img=document.createElement('img'),url=this.getTileUrl(coords);let tried=false;img.alt='';img.setAttribute('role','presentation');
+  img.onload=()=>{if(img.src.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(img.src),1000);done(null,img)};
+  img.onerror=()=>{if(tried){done(new Error('tile'),img);return}tried=true;fetch(url,{mode:'cors'}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{if(!/^image\//.test(b.type))throw 0;img.src=URL.createObjectURL(b)}).catch(()=>done(new Error('tile'),img))};
+  img.src=url;return img}
+const XYZ=L.TileLayer.extend({createTile:tileWithFallback}), WMS=L.TileLayer.WMS.extend({createTile:tileWithFallback});
+const xyz=(u,o)=>new XYZ(u,o), wms=(u,o)=>new WMS(u,o);
+const start=LS.get('view',{lat:51.7405,lon:-1.9000,z:14});
+const map=L.map('map',{zoomControl:false,attributionControl:true,maxZoom:20,minZoom:5,maxBounds:[[48.5,-12],[61.5,5]],zoomSnap:.25}).setView([start.lat,start.lon],start.z);
+map.attributionControl.setPrefix(false);map.attributionControl.setPosition('bottomleft');
+for(const [n,z] of [['ovl',250],['lidar',260],['wms',270],['labels',300],['mask',402],['paths',405],['mon',410]]){map.createPane(n).style.zIndex=z}
+map.getPane('labels').style.pointerEvents='none';map.getPane('mask').style.pointerEvents='none';
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const BASES={
+  sat:{name:'Satellite photo',sub:'See the fields, with village names and roads',url:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',opt:{maxNativeZoom:19,attribution:'Imagery © Esri, Maxar'}},
+  map:{name:'Road map',sub:'Lanes, footpaths and farm names',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',opt:{maxNativeZoom:19,attribution:'© OpenStreetMap'}},
+  topo:{name:'Hills and contours',sub:'Height, slopes and streams',url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',opt:{maxNativeZoom:17,attribution:'© OpenTopoMap, © OpenStreetMap'}}
+};
+const OVL=[{id:'uk-osgb10k1888',name:'Six-inch',years:'1888–1913'},{id:'uk-osgb63k1885',name:'One-inch',years:'1885–1903'},{id:'uk-osgb1919',name:'Inter-war',years:'1919–1947'},{id:'uk-osgb25k1937',name:'1:25,000',years:'1937–1961'}];
+const NLS=[{id:6,name:'1888–1913',sub:'Six-inch, most detail'},{id:168,name:'1892–1914',sub:'25-inch, every building'},{id:1,name:'1885–1900',sub:'One-inch, roads'},{id:10,name:'1937–1961',sub:'1:25,000'}];
+let baseLayer, labelLayers=[], ovlLayer, live={};
+const gMask=L.layerGroup().addTo(map), gMon=L.layerGroup(), gPaths=L.layerGroup(), gHer=L.layerGroup(), gCon=L.layerGroup(), gLeads=L.layerGroup(), gFinds=L.layerGroup().addTo(map), gMe=L.layerGroup().addTo(map);
+function watch(layer,key){layerHealth[key]={ok:0,err:0};layer.on('tileload',()=>{layerHealth[key].ok++;if(key==='base')$('#mapnote').style.display='none'});layer.on('tileerror',()=>{const h=layerHealth[key];h.err++;if(h.err===4&&h.ok===0){if(key==='base'){$('#mapnote').style.display='block';return}if(key==='lidar')toast('The ground scan is not available for this area right now.',3600)}});return layer}
+function setBase(k){S.base=k;saveS();if(baseLayer)map.removeLayer(baseLayer);const b=BASES[k];baseLayer=watch(xyz(b.url,Object.assign({maxZoom:20},b.opt)),'base').addTo(map);setLabels(S.labels);}
+function setLabels(on){S.labels=on;saveS();labelLayers.forEach(l=>map.removeLayer(l));labelLayers=[];if(on&&S.base==='sat')for(const p of['Reference/World_Transportation','Reference/World_Boundaries_and_Places'])labelLayers.push(xyz(ESRI+p+'/MapServer/tile/{z}/{y}/{x}',{pane:'labels',maxNativeZoom:19,maxZoom:20}).addTo(map))}
+const EA='https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wms', WG=['https://datamap.gov.wales/geoserver/ows','https://datamap.gov.wales/geoserver/wms'];
+const LIDAR_SRC={
+  eng:[{u:EA,o:{layers:'Lidar_Composite_Hillshade_DTM_1m',version:'1.3.0'}},{u:EA,o:{layers:'Lidar_Composite_Hillshade_DTM_1m',version:'1.1.1',crs:L.CRS.EPSG4326}}].map(c=>Object.assign(c,{att:'LiDAR © Environment Agency'})),
+  wal:WG.flatMap(u=>['geonode:dtm_hillshade_pseudocolour_2023_cog','geonode:dsm_hillshade_pseudocolour_2023_cog','geonode:wales_lidar_dsm_1m_hillshade_cog'].map(l=>({u,o:{layers:l,version:'1.1.1'},att:'LiDAR © Welsh Government'})))
+};
+const merc=(lat,lon)=>[lon*20037508.34/180,Math.log(Math.tan((90+lat)*Math.PI/360))/(Math.PI/180)*20037508.34/180];
+function probeUrl(c,lat,lon){const v=c.o.version,d=.004;let p=`service=WMS&request=GetMap&version=${v}&layers=${encodeURIComponent(c.o.layers)}&styles=&format=image%2Fpng&transparent=true&width=64&height=64`;
+  if(c.o.crs)p+=`&srs=EPSG:4326&bbox=${lon-d},${lat-d},${lon+d},${lat+d}`;else{const a=merc(lat-d,lon-d),b=merc(lat+d,lon+d);p+=`&${v==='1.3.0'?'crs':'srs'}=EPSG:3857&bbox=${a[0]},${a[1]},${b[0]},${b[1]}`}
+  return c.u+'?'+p}
+/* 0 = source refused, 1 = works but empty here, 1.5 = works, coverage unknown, 2 = has data here */
+async function probe(c,lat,lon){const url=probeUrl(c,lat,lon);
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000),r=await fetch(url,{mode:'cors',signal:ctl.signal});clearTimeout(t);if(!r.ok)return 0;const b=await r.blob();if(!/^image\//.test(b.type))return 0;
+    const bm=await createImageBitmap(b),cv=document.createElement('canvas');cv.width=cv.height=16;const x=cv.getContext('2d');x.drawImage(bm,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let a=0,lo=255,hi=0;for(let i=0;i<d.length;i+=4){if(d[i+3]>8){a++;const v=(d[i]+d[i+1]+d[i+2])/3;if(v<lo)lo=v;if(v>hi)hi=v}}return a>0&&hi-lo>6?2:1}
+  catch(e){return new Promise(res=>{const im=new Image(),t=setTimeout(()=>res(0),9000);im.onload=()=>{clearTimeout(t);res(im.naturalWidth?1.5:0)};im.onerror=()=>{clearTimeout(t);res(0)};im.src=url})}}
+let groundSeq=0;
+async function setGround(on){S.ground=on;saveS();(live.lidar||[]).forEach(l=>map.removeLayer(l));live.lidar=[];const seq=++groundSeq;if(!on)return;
+  const ll=$('#v-map').classList.contains('on')?(mode==='aim'?aimLL():map.getCenter()):(scan.center?L.latLng(scan.center.lat,scan.center.lon):map.getCenter());
+  toast('Loading the ground scan…',9000);
+  const found=await Promise.all(['eng','wal'].map(async k=>{for(const c of LIDAR_SRC[k]){const sc=await probe(c,ll.lat,ll.lng);if(sc>=1)return{c,sc}}return null}));
+  if(seq!==groundSeq)return;let best=0;
+  for(const f of found)if(f){best=Math.max(best,f.sc);live.lidar.push(wms(f.c.u,Object.assign({format:'image/png',transparent:true,pane:'lidar',opacity:S.lidarOp,maxZoom:20,attribution:f.c.att},f.c.o)).addTo(map))}
+  if(best>=1.5)toast('Ground scan on. Look for bumps, banks and ditches.',3600);
+  else if(best){(live.lidar||[]).forEach(l=>map.removeLayer(l));live.lidar=[];S.ground=false;saveS();toast('The ground scan is not available for this area yet.',4600);if($('#st-ground'))styleSheet()}
+  else{S.ground=false;saveS();toast('The ground scan service is not answering. Please try again later.',4600);if($('#st-ground'))styleSheet()}
+}
+function setProt(on){if(live.cadw){map.removeLayer(live.cadw);live.cadw=null}if(on){gMon.addTo(map);live.cadw=wms('https://datamap.gov.wales/geoserver/ows',{layers:'inspire-wg:Cadw_SAM',format:'image/png',transparent:true,version:'1.1.1',pane:'wms',opacity:.7,maxZoom:20,attribution:'© Historic England, © Cadw'}).addTo(map)}else map.removeLayer(gMon)}
+async function setOvl(id){if(ovlLayer){map.removeLayer(ovlLayer);ovlLayer=null}S.ovl=mtKey?id:'';saveS();if(!S.ovl)return;
+  let tpl=`https://api.maptiler.com/tiles/${id}/{z}/{x}/{y}?key=${encodeURIComponent(mtKey)}`,maxN=17;
+  try{const j=await jget(`https://api.maptiler.com/tiles/${id}/tiles.json?key=${encodeURIComponent(mtKey)}`);if(j.tiles&&j.tiles[0])tpl=j.tiles[0];if(j.maxzoom)maxN=j.maxzoom}catch(e){}
+  if(S.ovl!==id)return;ovlLayer=xyz(tpl,{pane:'ovl',maxNativeZoom:maxN,maxZoom:20,opacity:S.ovlOp,attribution:'Historic maps © National Library of Scotland'}).addTo(map)}
+const mkSvg=n=>`<svg><use href="#i-${n}"/></svg>`;
+const mk=(cls,inner,s=30)=>L.divIcon({className:'',html:`<div class="mk ${cls}">${inner||''}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]});
+
+/* the search point sits in the middle of the visible map, between the search bar and the card */
+function aimXY(){const sz=map.getSize(),top=74,bot=($('#mdock').offsetHeight||240)+16;return L.point(sz.x/2,Math.max(top+60,(top+sz.y-bot)/2))}
+function availPx(){const sz=map.getSize(),bot=($('#mdock').offsetHeight||240)+16;return Math.max(140,Math.min(sz.x-28,sz.y-74-bot-16))}
+const mpp=(lat,z)=>156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,z);
+function zoomFor(lat,R){return Math.floor(Math.log2(156543.03392*Math.cos(lat*Math.PI/180)/(2*R/availPx()))*4)/4}
+function centreOn(lat,lon,z,anim){z=z??map.getZoom();const sz=map.getSize(),a=aimXY(),p=map.project([lat,lon],z).add([0,sz.y/2-a.y]);map.setView(map.unproject(p,z),z,{animate:!!anim})}
+const aimLL=()=>map.containerPointToLatLng(aimXY());
+function drawAim(){const el=$('#aim');if(mode!=='aim'||pick||scanning||!$('#v-map').classList.contains('on')){el.style.display='none';return}
+  const a=aimXY(),ll=aimLL(),r=S.R/mpp(ll.lat,map.getZoom()),sz=map.getSize(),big=r>Math.hypot(sz.x,sz.y)/2;
+  el.style.display='block';el.style.background=big?'none':`radial-gradient(circle at ${a.x}px ${a.y}px,transparent ${r-3}px,rgba(255,255,255,.95) ${r-3}px,rgba(255,255,255,.95) ${r}px,rgba(0,0,0,.26) ${r+1}px)`;
+  const dot=el.firstElementChild,lab=el.lastElementChild;dot.style.left=a.x+'px';dot.style.top=a.y+'px';
+  lab.style.left=a.x+'px';lab.style.top=Math.max(84,a.y-r+10)+'px';lab.textContent=big||a.y-r<40?'Zoom out to see the whole search circle':(2*S.R/1000)+' km across'}
+function polyStats(pts){let la=0,lo=0;pts.forEach(p=>{la+=p[0];lo+=p[1]});la/=pts.length;lo/=pts.length;const mx=111320*Math.cos(la*Math.PI/180);let a=0,R=0;
+  for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=(p[1]-lo)*mx*(q[0]-la)*111320-(q[1]-lo)*mx*(p[0]-la)*111320;R=Math.max(R,dist(la,lo,p[0],p[1]))}
+  return{center:{lat:la,lon:lo},area:Math.abs(a)/2,R}}
+function simplify(px,tol){if(px.length<3)return px;const d2=(p,a,b)=>{let x=a.x,y=a.y,dx=b.x-x,dy=b.y-y;if(dx||dy){const t=Math.max(0,Math.min(1,((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy)));x+=dx*t;y+=dy*t}return(p.x-x)**2+(p.y-y)**2};
+  const keep=new Uint8Array(px.length);keep[0]=keep[px.length-1]=1;const st=[[0,px.length-1]];while(st.length){const [a,b]=st.pop();let m=0,k=-1;for(let i=a+1;i<b;i++){const d=d2(px[i],px[a],px[b]);if(d>m){m=d;k=i}}if(m>tol*tol){keep[k]=1;st.push([a,k],[k,b])}}
+  return px.filter((_,i)=>keep[i])}
+const gDraw=L.layerGroup().addTo(map);
+function showDrawn(){gDraw.clearLayers();if(!drawn)return;L.polygon(drawn.pts,{pane:'mask',color:'#000',weight:6,opacity:.3,fill:false,interactive:false}).addTo(gDraw);L.polygon(drawn.pts,{pane:'mask',color:'#fff',weight:3,fillColor:'#fff',fillOpacity:.14,interactive:false}).addTo(gDraw)}
+(function(){const pad=$('#drawpad');let px=null,line=null,id=null;
+  const pt=e=>{const r=pad.getBoundingClientRect();return L.point(e.clientX-r.left,e.clientY-r.top)};
+  pad.addEventListener('pointerdown',e=>{if(mode!=='draw'||id!=null)return;id=e.pointerId;pad.setPointerCapture(id);px=[pt(e)];gDraw.clearLayers();line=L.polyline([map.containerPointToLatLng(px[0])],{pane:'mask',color:'#fff',weight:4,interactive:false}).addTo(gDraw)});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId!==id||!px)return;const p=pt(e),l=px[px.length-1];if((p.x-l.x)**2+(p.y-l.y)**2<16)return;px.push(p);line.addLatLng(map.containerPointToLatLng(p))});
+  const end=e=>{if(e.pointerId!==id)return;id=null;const pts=px;px=null;if(!pts)return;let len=0;for(let i=1;i<pts.length;i++)len+=pts[i].distanceTo(pts[i-1]);
+    if(pts.length<8||len<140){gDraw.clearLayers();toast('Draw a loop right around the land, then lift your finger.',3600);return}
+    let tol=5,sp=simplify(pts,tol);while(sp.length>48){tol+=3;sp=simplify(pts,tol)}
+    const ll=sp.map(p=>{const q=map.containerPointToLatLng(p);return[+q.lat.toFixed(5),+q.lng.toFixed(5)]}),st=polyStats(ll);
+    if(st.area<2000){gDraw.clearLayers();toast('That shape is very small. Try drawing a wider loop.',3600);return}
+    if(st.area>6e7){gDraw.clearLayers();toast('That area is too large to search in one go. Zoom in and draw a smaller one.',4600);return}
+    drawn=Object.assign({pts:ll},st);setMode('drawn')};
+  pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end)})();
+function ring(lat,lon,R,n=72){const out=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI;out.push([lat+R/111320*Math.cos(t),lon+R/(111320*Math.cos(lat*Math.PI/180))*Math.sin(t)])}return out}
+function drawCircle(){gMask.clearLayers();if(!scan.center)return;const c=scan.center,r=scan.poly||ring(c.lat,c.lon,scan.R);
+  L.polygon([[[-85,-179],[85,-179],[85,179],[-85,179]],r],{pane:'mask',stroke:false,fillColor:'#000',fillOpacity:.26,interactive:false}).addTo(gMask);
+  L.polygon(r,{pane:'mask',color:'#000',weight:5,opacity:.3,fill:false,interactive:false}).addTo(gMask);
+  L.polygon(r,{pane:'mask',color:'#fff',weight:2.5,fill:false,interactive:false}).addTo(gMask);
+  const top=scan.poly?scan.poly.reduce((a,b)=>b[0]>a[0]?b:a):[c.lat+scan.R/111320,c.lon];L.marker(top,{pane:'mask',interactive:false,icon:L.divIcon({className:'',html:`<div class="clabel">${scan.poly?fmtArea(scan.area):(2*scan.R/1000)+' km across'}</div>`,iconSize:[0,0]})}).addTo(gMask)}
+function setMode(m){mode=m;if(m!=='item'){unselect();sel=null}
+  $('#drawpad').style.display=m==='draw'?'block':'none';if(m==='aim'||m==='draw'){drawn=null}if(m!=='drawn')gDraw.clearLayers();else showDrawn();
+  if(m==='aim'||m==='draw'||m==='drawn'){gMask.clearLayers();for(const g of[gPaths,gHer,gCon,gLeads])map.removeLayer(g)}else{drawCircle();applyCats()}
+  for(const g of[gPaths,gHer,gCon,gLeads])if(m==='draw'||m==='drawn')map.removeLayer(g);
+  renderCard();requestAnimationFrame(drawAim)}
+const CATS=[['spots','Spots','#FF9500',()=>scan.leads,gLeads],['paths','Paths','#30B0C7',()=>scan.paths,gPaths],['hist','History','#5856D6',()=>scan.heritage,gHer],['farms','Farms','#34C759',()=>scan.contacts,gCon],['prot','Protected','#FF3B30',()=>monuments,null]];
+function applyCats(){for(const [k,,,,g] of CATS){if(g){S[k]&&(mode==='results'||mode==='item')?g.addTo(map):map.removeLayer(g)}else setProt(S[k])}}
+
+/* ---- scheduled monuments ---- */
+const NHLE='https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6/query';
+const attr=(a,re)=>{for(const k in a)if(re.test(k)&&a[k]!=null&&a[k]!=='')return a[k];return''};
+async function loadMonuments(c,R,poly){
+  const dLat=R*1.3/111320,dLon=R*1.3/(111320*Math.cos(c.lat*Math.PI/180));
+  const p=new URLSearchParams({f:'json',where:'1=1',geometry:[c.lon-dLon,c.lat-dLat,c.lon+dLon,c.lat+dLat].join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',outSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',geometryPrecision:'6',resultRecordCount:'400'});
+  try{const j=await jget(NHLE+'?'+p,12000);if(j.error)throw new Error(j.error.message);
+    monuments=(j.features||[]).filter(f=>f.geometry&&f.geometry.rings).map(f=>{const a=f.attributes||{},rings=f.geometry.rings.map(r=>r.map(c=>[c[1],c[0]])),r0=rings[0];let la=0,lo=0;r0.forEach(p=>{la+=p[0];lo+=p[1]});
+      return{kind:'mon',id:'m'+(attr(a,/^list_?entry/i)||attr(a,/objectid/i)),name:String(attr(a,/^name$/i)||attr(a,/name/i)||'Scheduled monument'),entry:String(attr(a,/^list_?entry/i)||attr(a,/entry/i)||''),link:String(attr(a,/hyperlink|url|link/i)||''),lat:la/r0.length,lon:lo/r0.length,rings}})
+      .filter(m=>poly?(m.rings.some(r=>r.some(p=>pip(p[0],p[1],poly)))||poly.some(p=>pip(p[0],p[1],m.rings[0]))):m.rings.some(r=>r.some(p=>dist(c.lat,c.lon,p[0],p[1])<R*1.15)));
+    gMon.clearLayers();for(const m of monuments)L.polygon(m.rings,{pane:'mon',color:'#FF2A2A',weight:2.5,fillColor:'#FF2A2A',fillOpacity:.32}).on('click',e=>{L.DomEvent.stop(e);select(m)}).addTo(gMon);monFail=false}
+  catch(e){monFail=true;monuments=[];gMon.clearLayers()}}
+function pip(lat,lon,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>lon)!==(b[1]>lon)&&lat<(b[0]-a[0])*(lon-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}
+const inMonument=(lat,lon)=>monuments.find(m=>{let c=0;for(const r of m.rings)if(pip(lat,lon,r))c++;return c%2===1});
+const nearMonument=(lat,lon,d)=>monuments.find(m=>m.rings.some(r=>r.some((c,i)=>i%3===0&&dist(lat,lon,c[0],c[1])<d)));
+
+/* ---- search: OpenStreetMap, Wikipedia, weather ---- */
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+function conType(t){const n=(t.name||'');
+  if(t.shop==='farm')return{type:'Farm shop'};
+  if(/\b(logs?|firewood|kindling)\b/i.test(n)||t.shop==='fuel'||t.shop==='firewood')return{type:'Logs and fuel'};
+  if(t.place==='farm'||t.landuse==='farmyard'||t.building==='farm')return{type:'Farm'};
+  if(t.craft==='sawmill')return{type:'Sawmill'};
+  if(t.shop==='agrarian'||t.shop==='country_store')return{type:'Farm supplies'};
+  if(t.leisure==='horse_riding'||t.amenity==='stables')return{type:'Stables'};
+  if(t.tourism==='camp_site'||t.tourism==='caravan_site')return{type:'Campsite'};
+  if(t.shop==='garden_centre')return{type:'Nursery'};return null}
+const HLAB={archaeological_site:'Archaeological site',battlefield:'Battlefield',castle:'Castle',manor:'Manor',fort:'Fort',monastery:'Monastery',ruins:'Ruins',church:'Old church',chapel:'Chapel',farm:'Historic farmstead',milestone:'Milestone',wayside_cross:'Wayside cross',boundary_stone:'Boundary stone',wayside_shrine:'Wayside shrine',stone:'Standing stone',well:'Old well',tomb:'Tomb or barrow',city_gate:'Town gate',bridge:'Old bridge',mine:'Old mine',moat:'Moat',earthworks:'Earthworks',tumulus:'Barrow'};
+function herType(t){const h=t.historic,n=t.name||'';
+  if(h==='roman_road'||t.roman_road==='yes'||(/roman road|fosse way|ermin|watling|akeman|icknield/i.test(n)&&t.highway))return{label:'Roman road',w:5};
+  if(h==='archaeological_site'){const st=(t.site_type||t.archaeological_site||'').replace(/_/g,' ');return{label:st?'Archaeological site, '+st:'Archaeological site',w:4,key:'Archaeological site'}}
+  if(h==='battlefield')return{label:'Battlefield',w:4};
+  if(/^(castle|manor|fort|monastery|ruins|church|chapel|farm|city_gate|moat|earthworks|tumulus|tomb)$/.test(h||''))return{label:HLAB[h],w:3};
+  if(/^(milestone|wayside_cross|boundary_stone|wayside_shrine|stone|well|bridge|mine)$/.test(h||''))return{label:HLAB[h],w:2};
+  if(t.ford&&t.ford!=='no')return{label:'Ford',w:3};
+  if(t.amenity==='place_of_worship'&&(t.religion==='christian'||!t.religion))return{label:'Church or chapel',w:2.5};
+  if(h&&!/^(memorial|yes|monument|building|aircraft|wreck|ship|cannon|tank|locomotive|railway_car|heritage)$/.test(h))return{label:'Historic feature',w:1.5};return null}
+const WIKI_RE=[[/roman (villa|fort|town|settlement|road|camp)|romano-british/i,'Roman site',4.5],[/hill ?fort|iron age/i,'Iron Age site',4],[/barrow|tumulus|bronze age|neolithic|henge|stone circle|standing stone/i,'Prehistoric site',4],[/deserted|lost village|abandoned village|shrunken/i,'Deserted village',4.5],[/anglo-saxon|saxon|viking/i,'Early medieval site',4],[/battle of|battlefield/i,'Battlefield',4],[/castle|motte/i,'Castle',3],[/priory|abbey|monastery|friary/i,'Monastic site',3.5],[/manor|medieval|mediaeval|moat/i,'Medieval site',3],[/watermill|windmill|\bmill\b/i,'Mill',2],[/hoard/i,'Hoard findspot',4.5]];
+async function overpass(q){let err;for(const u of OVERPASS){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),22000);const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){err=e}}throw err}
+async function wikiNear(lat,lon,radius,limit=30){
+  const p=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'geosearch',ggscoord:lat+'|'+lon,ggsradius:String(Math.round(Math.min(10000,Math.max(1000,radius)))),ggslimit:String(limit),prop:'coordinates|extracts|description|pageimages',exintro:'1',explaintext:'1',exlimit:'20',exchars:'700',colimit:'50',piprop:'thumbnail',pithumbsize:'640',pilimit:'50'});
+  try{const j=await jget('https://en.wikipedia.org/w/api.php?'+p);return Object.values((j.query||{}).pages||{}).filter(x=>x.coordinates&&x.coordinates[0]).map(x=>({pageid:x.pageid,title:x.title,desc:x.description||'',extract:(x.extract||'').trim(),img:x.thumbnail&&x.thumbnail.source||'',lat:x.coordinates[0].lat,lon:x.coordinates[0].lon,d:dist(lat,lon,x.coordinates[0].lat,x.coordinates[0].lon)})).sort((a,b)=>a.d-b.d)}catch(e){return[]}}
+async function whereAmI(c){try{const j=await jget(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&lat=${c.lat}&lon=${c.lon}`),a=j.address||{};return{county:a.county||a.state_district||a.city||'',place:a.village||a.town||a.hamlet||a.suburb||a.municipality||a.city||a.county||''}}catch(e){return{county:'',place:''}}}
+async function weather(c){try{const j=await jget(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lon.toFixed(3)}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&hourly=soil_temperature_0cm&daily=sunrise,sunset,precipitation_sum&timezone=auto&past_days=2&forecast_days=1`);
+  const cur=j.current||{},d=j.daily||{},n=(d.time||[]).length-1,rain=(d.precipitation_sum||[]).reduce((s,v)=>s+(v||0),0);
+  const hi=(j.hourly&&j.hourly.time||[]).findIndex(t=>t>=(cur.time||''));const soil=j.hourly&&j.hourly.soil_temperature_0cm?j.hourly.soil_temperature_0cm[Math.max(0,hi)]:null;
+  return{temp:cur.temperature_2m,code:cur.weather_code,wind:cur.wind_speed_10m,now:cur.precipitation||0,rain,soil,sunset:d.sunset&&d.sunset[n],sunrise:d.sunrise&&d.sunrise[n],time:cur.time}}catch(e){return null}}
+async function runScan(quiet){
+  if(scanning)return;scanning=true;
+  const onMap=$('#v-map').classList.contains('on');
+  const poly=drawn?drawn.pts:((!onMap||mode!=='aim')&&scan.poly)||null, ps=poly?polyStats(poly):null;
+  const ll=ps?L.latLng(ps.center.lat,ps.center.lon):onMap&&mode==='aim'?aimLL():(scan.center?L.latLng(scan.center.lat,scan.center.lon):map.getCenter()), c={lat:ll.lat,lon:ll.lng}, R=ps?Math.max(150,ps.R):S.R;drawn=null;gDraw.clearLayers();scan.busyPoly=!!poly;
+  renderCard();renderHome();$('#aim').style.display='none';$('#drawpad').style.display='none';
+  const a=poly?`(poly:"${poly.map(p=>p[0]+' '+p[1]).join(' ')}")`:`(around:${R},${c.lat.toFixed(5)},${c.lon.toFixed(5)})`, inside=(la,lo)=>poly?pip(la,lo,poly):dist(c.lat,c.lon,la,lo)<=R*1.05;
+  const q=`[out:json][timeout:28];(
+nwr["historic"]${a};nwr["ford"]${a};nwr["amenity"="place_of_worship"]${a};
+way["highway"~"^(track|bridleway|footway|path|byway)$"]${a};way["roman_road"="yes"]${a};
+nwr["shop"~"^(farm|agrarian|fuel|firewood|country_store|garden_centre)$"]${a};nwr["place"="farm"]${a};nwr["landuse"="farmyard"]["name"]${a};
+nwr["craft"="sawmill"]${a};nwr["leisure"="horse_riding"]${a};nwr["tourism"~"^(camp_site|caravan_site)$"]${a};nwr["name"~"[Ll]ogs|[Ff]irewood"]${a};
+);out tags geom 6000;`;
+  try{
+    const [j0,wk,,wh,wx]=await Promise.all([overpass(q).catch(()=>null),wikiNear(c.lat,c.lon,Math.max(R*1.5,4000)),loadMonuments(c,R,poly),whereAmI(c),weather(c)]);
+    if(!j0&&!wk.length&&monFail&&!wx)throw new Error('offline');
+    const j=j0||{elements:[]};scan.partial=!j0;
+    const cons=[],her=[],paths=[],seen=new Set();
+    for(const e of j.elements||[]){
+      const t=e.tags||{};let lat,lon;
+      if(e.type==='node'){lat=e.lat;lon=e.lon}else if(e.bounds){lat=(e.bounds.minlat+e.bounds.maxlat)/2;lon=(e.bounds.minlon+e.bounds.maxlon)/2}else continue;
+      const isPath=e.type==='way'&&e.geometry&&/^(track|bridleway|footway|path|byway)$/.test(t.highway||''), h=herType(t);
+      if(isPath||(e.type==='way'&&e.geometry&&h&&h.label==='Roman road')){
+        const roman=h&&h.label==='Roman road', prow=/public_|byway|restricted/.test(t.designation||'')||t.highway==='bridleway';
+        if(roman||prow||t.highway==='track'){const pts=e.geometry.map(g=>[g.lat,g.lon]),mid=pts[Math.floor(pts.length/2)];paths.push({kind:'way',id:'w'+e.id,pts,lat:mid[0],lon:mid[1],roman,prow,name:t.name||'',label:roman?'Roman road':prow?(t.designation||t.highway).replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()):'Farm track'})}
+        if(!roman)continue;
+      }
+      if(!inside(lat,lon))continue;
+      if(h)her.push({kind:'her',id:e.type+e.id,lat,lon,label:h.label,key:h.key||h.label,w:h.w,name:t.name||'',desc:t.description||t.inscription||'',src:'OpenStreetMap'});
+      const ct=conType(t);
+      if(ct&&(t.name||t.phone||t['contact:phone'])){const key=(t.name||'')+'|'+lat.toFixed(3)+lon.toFixed(3);if(seen.has(key))continue;seen.add(key);
+        cons.push({kind:'con',id:e.type+e.id,lat,lon,name:t.name||ct.type,type:ct.type,phone:t.phone||t['contact:phone']||t['contact:mobile']||t.mobile||'',web:t.website||t['contact:website']||t.url||'',email:t.email||t['contact:email']||'',addr:[t['addr:housename'],t['addr:street'],t['addr:village']||t['addr:city'],t['addr:postcode']].filter(Boolean).join(', '),d:dist(c.lat,c.lon,lat,lon)})}
+    }
+    for(const w of wk.filter(w=>inside(w.lat,w.lon))){const m=WIKI_RE.find(r=>r[0].test(w.title+' '+w.desc+' '+w.extract.slice(0,300)));if(!m)continue;
+      const near=her.find(h=>dist(h.lat,h.lon,w.lat,w.lon)<150);
+      if(near){near.wiki=w;if(!near.name)near.name=w.title;near.w=Math.max(near.w,m[2])}
+      else her.push({kind:'her',id:'wiki'+w.pageid,lat:w.lat,lon:w.lon,label:m[1],key:m[1],w:m[2],name:w.title,desc:w.desc,wiki:w,src:'Wikipedia'})}
+    her.sort((a,b)=>b.w-a.w);cons.sort((a,b)=>(!!b.phone-!!a.phone)||a.d-b.d);
+    Object.assign(scan,{at:Date.now(),center:c,R,poly,area:ps?ps.area:0,contacts:cons,heritage:her,paths,wiki:wk,wx,county:wh.county,place:wh.place});
+    scan.leads=computeLeads(c,R,poly);LS.set('area',{lat:c.lat,lon:c.lon,R:S.R,poly,place:wh.place});
+    drawScan();scanning=false;setMode('results');
+    if(onMap)setTimeout(()=>centreOn(c.lat,c.lon,zoomFor(c.lat,R),true),60);else map.setView([c.lat,c.lon],13);
+    renderHome();if($('#v-land').classList.contains('on'))renderContacts();
+    if(!quiet&&onMap&&!scan.partial){const n=scan.leads.length;toast(n?plural(n,'recommended spot')+' found':'Search finished')}
+  }catch(e){scanning=false;if(!quiet)toast('No connection to the map services. Check your signal and try again.',4200);if(mode==='drawn'||mode==='draw')mode='aim';renderCard();renderHome();drawAim()}
+}
+
+/* ---- spot scoring ---- */
+function computeLeads(c,R,poly){
+  const pts=scan.heritage.map(h=>({lat:h.lat,lon:h.lon,w:h.w,label:h.key}));
+  const vcount=new Map();
+  for(const p of scan.paths){const w=p.roman?5:p.prow?1.2:1,label=p.roman?'Roman road':p.prow?'Old footpath':'Farm track';
+    p.pts.forEach((q,i)=>{if(i%2===0||i===p.pts.length-1)pts.push({lat:q[0],lon:q[1],w,label});
+      if(i===0||i===p.pts.length-1||p.pts.length<40){const k=q[0].toFixed(5)+','+q[1].toFixed(5);vcount.set(k,(vcount.get(k)||0)+1)}})}
+  for(const [k,n] of vcount)if(n>=3){const [la,lo]=k.split(',').map(Number);pts.push({lat:la,lon:lo,w:2.5,label:'Meeting of paths'})}
+  if(!pts.length)return[];
+  const mLat=111320, mLon=111320*Math.cos(c.lat*Math.PI/180);
+  let step=R<=400?60:R<=1000?120:200;while(Math.PI*R*R/(step*step)>2600)step+=50;
+  const cells=[],RR=650,s2=2*300*300;
+  for(let dy=-R;dy<=R;dy+=step)for(let dx=-R;dx<=R;dx+=step){const y=c.lat+dy/mLat,x=c.lon+dx/mLon,best={};if(poly?!pip(y,x,poly):dx*dx+dy*dy>R*R)continue;
+    for(const p of pts){const ay=(p.lat-y)*mLat;if(ay>RR||ay<-RR)continue;const ax=(p.lon-x)*mLon;if(ax>RR||ax<-RR)continue;const d2=ax*ax+ay*ay,v=p.w*Math.exp(-d2/s2);if(v<.25)continue;if(!best[p.label]||v>best[p.label].v)best[p.label]={v,d:Math.sqrt(d2)}}
+    const labs=Object.keys(best);if(labs.length<2)continue;
+    let score=0;for(const l of labs)score+=best[l].v;score*=1+.12*(labs.length-2);
+    if(score<4.2||inMonument(y,x))continue;
+    cells.push({lat:y,lon:x,score,why:labs.map(l=>({label:l,d:best[l].d,v:best[l].v})).sort((a,b)=>b.v-a.v)})}
+  cells.sort((a,b)=>b.score-a.score);
+  const out=[],gap=Math.max(poly?120:250,R*.28);for(const k of cells){if(out.length>=8)break;if(out.some(o=>dist(o.lat,o.lon,k.lat,k.lon)<gap))continue;
+    const st=Math.min(100,Math.round(k.score/13*100));
+    Object.assign(k,{kind:'spot',id:'s'+out.length,n:out.length+1,strength:st,word:st>=75?'Strong lead':st>=50?'Good lead':'Worth a look',grid:GEO.gridRef(k.lat,k.lon,6),near:!!nearMonument(k.lat,k.lon,150)});
+    k.title=k.why.slice(0,2).map(w=>w.label).join(' and ');out.push(k)}
+  return out;
+}
+const markers={};
+function drawScan(){
+  for(const g of[gPaths,gHer,gCon,gLeads])g.clearLayers();for(const k in markers)delete markers[k];
+  for(const p of scan.paths){L.polyline(p.pts,{pane:'paths',color:'#000',weight:p.roman?8:6,opacity:.4,interactive:false}).addTo(gPaths);
+    L.polyline(p.pts,{pane:'paths',color:p.roman?'#FF4FA0':p.prow?'#2CF2D0':'#FFE066',weight:p.roman?4.5:3,opacity:1,dashArray:p.roman?null:p.prow?'1 8':'10 8',lineCap:'round'}).addTo(gPaths);
+    L.polyline(p.pts,{pane:'paths',weight:24,opacity:0}).on('click',e=>{L.DomEvent.stop(e);select(p)}).addTo(gPaths)}
+  for(const h of scan.heritage)markers[h.id]=L.marker([h.lat,h.lon],{icon:mk('hist',mkSvg('mon'))}).on('click',()=>select(h)).addTo(gHer);
+  for(const c of scan.contacts)markers[c.id]=L.marker([c.lat,c.lon],{icon:mk('farm',mkSvg(c.phone?'phone':'land'))}).on('click',()=>select(c)).addTo(gCon);
+  for(const l of scan.leads)markers[l.id]=L.marker([l.lat,l.lon],{icon:mk('spot',l.n,34),zIndexOffset:500}).on('click',()=>select(l)).addTo(gLeads);
+  drawMini();
+}
+function drawFinds(){gFinds.clearLayers();for(const f of finds)if(f.lat!=null)L.marker([f.lat,f.lon],{icon:mk('find',mkSvg('find')),zIndexOffset:300}).on('click',()=>showFind(f.id)).addTo(gFinds)}
+
+/* ============ map card ============ */
+function renderTools(){}
+
+function unselect(){if(sel&&markers[sel.id]){const el=markers[sel.id].getElement();el&&el.firstChild&&el.firstChild.classList.remove('sel')}}
+function select(it){unselect();sel=it;const m=markers[it.id];if(m){const el=m.getElement();el&&el.firstChild&&el.firstChild.classList.add('sel')}
+  if(!$('#v-map').classList.contains('on'))show('map');mode='item';renderCard();setTimeout(()=>centreOn(it.lat,it.lon,Math.max(map.getZoom(),it.kind==='spot'?15.5:15),true),60)}
+function renderCard(){
+  const el=$('#mcard');renderTools();
+  if(pick){$('#mdock').style.display='none';return}$('#mdock').style.display='flex';
+  if(scanning){el.innerHTML=`<div style="display:flex;align-items:center;gap:14px"><span class="spin" style="color:var(--gold);width:28px;height:28px;border-width:3px"></span><div><h2>Searching</h2><div class="t2">Paths, history, farms and protected land ${scan.busyPoly?'in your drawn area':'within '+rLabel(S.R)}</div></div></div>`;dock();return}
+  if(mode==='aim'){el.innerHTML=`<h2>Choose an area</h2><div class="t2">Move the map so the circle covers the land you want.</div>
+    <div class="seg" id="rseg" style="margin-top:14px">${RADII.map(([r,l])=>`<button data-r="${r}" class="${S.R===r?'on':''}">${l}</button>`).join('')}</div>
+    <div class="t3" style="margin-top:8px;text-align:center">${(2*S.R/1000)} km across, ${walk(S.R)} to walk</div>
+    <div class="acts"><button class="btn" id="m-go">Search this area</button>${scan.at?'<button class="btn soft" id="m-res" style="flex:0 0 auto">Cancel</button>':''}</div>
+    <div class="acts" style="margin-top:10px"><button class="btn soft" id="m-draw">${ico('pencil')}Draw my own area</button></div>`;dock();return}
+  if(mode==='draw'){el.innerHTML=`<h2>Draw around the land</h2><div class="t2">Use one finger to draw a loop around the fields you want, then lift off. The map stays still while you draw.</div><div class="acts"><button class="btn soft" id="m-undraw">Cancel</button></div>`;dock();return}
+  if(mode==='drawn'&&drawn){el.innerHTML=`<h2>Your area</h2><div class="t2">${fmtArea(drawn.area)}, ${(drawn.area/10000).toFixed(drawn.area<1e5?1:0)} hectares</div><div class="acts"><button class="btn" id="m-go">Search this area</button><button class="btn soft" id="m-redraw" style="flex:0 0 auto">Draw again</button></div><div class="acts" style="margin-top:10px"><button class="btn soft" id="m-undraw">Cancel</button></div>`;dock();return}
+  if(mode==='item'&&sel){el.innerHTML=itemCard(sel);dock();return}
+  const total=scan.leads.length+scan.heritage.length+scan.contacts.length+scan.paths.length;
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><h2>${esc(scan.place||'This area')}</h2><div class="t2">${whereTxt()} · ${scan.leads.length?plural(scan.leads.length,'spot')+' to look at':'no spots stood out'}</div></div><button class="btn sm soft" id="m-new">Change</button></div>
+  ${monFail?`<div class="note" style="margin-top:12px">${ico('warn')}<div>Protected land could not be checked. Do not rely on this view.</div></div>`:''}
+  ${scan.partial?`<div class="note amber" style="margin-top:12px;align-items:center">${ico('warn')}<div style="flex:1">Paths and farms did not load. The service is busy.</div><button class="btn sm" id="m-retry">Try again</button></div>`:''}
+  <div class="cats">${CATS.map(([k,n,c,f])=>`<button data-cat="${k}" class="${S[k]?'':'off'}" aria-pressed="${!!S[k]}" aria-label="${n}: ${f().length}. Tap to ${S[k]?'hide':'show'} on the map"><i style="background:${c}"></i><span>${n}</span><b>${f().length}</b></button>`).join('')}</div>
+  <div class="acts">${total||monuments.length?`<button class="btn" id="m-list">See the list</button>`:`<div class="t2" style="flex:1;text-align:center">Nothing is mapped here. Try a wider search.</div>`}</div>`;dock();
+}
+const dock=()=>requestAnimationFrame(()=>$('#map').style.setProperty('--dock',($('#mdock').offsetHeight||0)+'px'));
+function itemCard(it){
+  const back=`<button class="back" id="m-back" style="margin-top:-8px">${ico('chev')}Results</button>`;
+  const head=(cls,inner,eyebrow,title,sub)=>`<div style="display:flex;gap:14px;align-items:center"><div class="dot ${cls}">${inner}</div><div style="flex:1;min-width:0"><h2>${esc(title)}</h2><div class="t2" style="margin-top:1px">${esc(eyebrow)}</div></div></div>${sub?`<div class="t2" style="margin-top:8px">${sub}</div>`:''}`;
+  if(it.kind==='spot')return back+head('c-spot serif',it.n,it.word,it.title,`Close to ${it.why.slice(0,3).map(w=>esc(w.label.toLowerCase())+' ('+fmtDist(w.d)+')').join(', ')}.${it.near?' <b style="color:var(--red)">A protected site is within 150 m.</b>':''}`)+`<div class="acts"><button class="btn" data-more>More about this spot</button><button class="btn soft" data-old="${it.lat},${it.lon}" style="flex:0 0 auto">Old maps</button></div>`;
+  if(it.kind==='con')return back+head('c-farm',ico(it.phone?'phone':'land'),it.type,it.name,it.phone?`<span class="num" style="font-size:20px;color:var(--ink);font-weight:600">${esc(it.phone)}</span>`:'No phone number is published for this one.')+`<div class="acts">${it.phone?`<a class="btn gold" href="${esc(telHref(it.phone))}">${ico('phone')}Call</a>`:''}<button class="btn ${it.phone?'soft':''}" data-more>Details</button></div>`;
+  if(it.kind==='mon')return back+head('c-prot',ico('warn'),'Protected. Keep off',it.name,'A scheduled monument. Detecting here without official consent is a criminal offence.')+`<div class="acts"><button class="btn soft" data-more>More</button></div>`;
+  if(it.kind==='way')return back+head('c-path',ico('map'),it.label,it.name||it.label,it.roman?'Travellers lost coins and brooches along Roman roads for four centuries.':it.prow?'Most footpaths follow routes walked for centuries between villages, churches and mills.':'Often an older lane. Compare it with the old maps to see where it once led.')+`<div class="acts"><button class="btn soft" data-old="${it.lat},${it.lon}">Old maps here</button></div>`;
+  return back+head('c-hist',ico('mon'),it.label,it.name||it.label,esc((it.wiki&&it.wiki.extract||it.desc||'A mapped historic feature.').slice(0,150))+((it.wiki&&it.wiki.extract||'').length>150?'…':''))+`<div class="acts"><button class="btn" data-more>Read more</button><button class="btn soft" data-old="${it.lat},${it.lon}" style="flex:0 0 auto">Old maps</button></div>`;
+}
+$('#mcard').addEventListener('click',e=>{const t=e.target;
+  const r=t.closest('[data-r]');if(r){S.R=+r.dataset.r;saveS();renderCard();const ll=aimLL();centreOn(ll.lat,ll.lng,zoomFor(ll.lat,S.R),true);return}
+  if(t.closest('#m-go')||t.closest('#m-retry')){runScan();return}
+  if(t.closest('#m-draw')||t.closest('#m-redraw')){setMode('draw');return}
+  if(t.closest('#m-undraw')){setMode('aim');return}
+  if(t.closest('#m-res')||t.closest('#m-back')){setMode('results');centreOn(scan.center.lat,scan.center.lon,zoomFor(scan.center.lat,scan.R),true);return}
+  if(t.closest('#m-new')){setMode('aim');return}
+  if(t.closest('#m-list')){listSheet();return}
+  if(t.closest('[data-more]')&&sel){detailSheet(sel);return}
+  const c=t.closest('[data-cat]');if(c){const k=c.dataset.cat;S[k]=!S[k];saveS();applyCats();renderCard()}});
+
+/* ---- lists and details ---- */
+const rowFor=it=>{
+  if(it.kind==='spot')return `<button class="row" data-sel="${it.id}"><div class="dot c-spot serif">${it.n}</div><div class="grow"><div class="t1 b">${esc(it.title)}</div><div class="t2">${it.word}${it.near?' · <span style="color:var(--red)">protected site close by</span>':''}</div></div>${chev()}</button>`;
+  if(it.kind==='con')return `<button class="row" data-sel="${esc(it.id)}"><div class="dot c-farm">${ico(it.phone?'phone':'land')}</div><div class="grow"><div class="t1 b">${esc(it.name)}</div><div class="t2">${esc(it.type)} · ${fmtDist(it.d)}${it.phone?' · <span class="num">'+esc(it.phone)+'</span>':''}</div></div>${chev()}</button>`;
+  if(it.kind==='mon')return `<button class="row" data-sel="${esc(it.id)}"><div class="dot c-prot">${ico('warn')}</div><div class="grow"><div class="t1 b">${esc(it.name)}</div><div class="t2">Scheduled monument</div></div>${chev()}</button>`;
+  return `<button class="row" data-sel="${esc(it.id)}"><div class="dot c-hist">${ico('mon')}</div><div class="grow"><div class="t1 b">${esc(it.name||it.label)}</div><div class="t2">${esc(it.name?it.label:it.src)}</div></div>${chev()}</button>`};
+const findItem=id=>scan.leads.find(x=>x.id===id)||scan.heritage.find(x=>x.id===id)||scan.contacts.find(x=>x.id===id)||monuments.find(x=>x.id===id)||scan.paths.find(x=>x.id===id);
+function listSheet(){
+  const roman=scan.paths.filter(p=>p.roman).length, prow=scan.paths.filter(p=>p.prow).length;
+  let h='';
+  if(scan.leads.length)h+=`<h3 class="cap">Recommended spots</h3><div class="group">${scan.leads.map(rowFor).join('')}</div>`;
+  if(monuments.length)h+=`<h3 class="cap">Protected land. Keep off</h3><div class="group">${monuments.slice(0,20).map(rowFor).join('')}</div>`;
+  if(scan.contacts.length)h+=`<h3 class="cap">Farms to ask</h3><div class="group">${scan.contacts.slice(0,25).map(rowFor).join('')}</div>`;
+  if(scan.heritage.length)h+=`<h3 class="cap">History on the ground</h3><div class="group">${scan.heritage.slice(0,25).map(rowFor).join('')}</div>`;
+  h+=`<h3 class="cap">Old paths on the map</h3><div class="group"><div class="row"><div style="width:44px;height:0;border-top:4.5px solid #FF4FA0;flex:none"></div><div class="grow t1">Roman road</div><b class="num">${roman}</b></div><div class="row"><div style="width:44px;height:0;border-top:4px dotted #30B0C7;flex:none"></div><div class="grow t1">Public footpath or bridleway</div><b class="num">${prow}</b></div><div class="row"><div style="width:44px;height:0;border-top:4px dashed #C9A400;flex:none"></div><div class="grow t1">Farm track</div><b class="num">${scan.paths.length-roman-prow}</b></div></div>
+  <p class="foot">Spots are suggestions built from mapped features. They do not promise finds, and you always need the landowner's permission.</p>`;
+  openSheet('detail',(scan.place||'This area')+(scan.poly?', your drawn area':', '+rLabel(scan.R)+' around'),h);
+}
+function nearestFarms(lat,lon,n=3){return scan.contacts.map(c=>Object.assign({},c,{d:dist(lat,lon,c.lat,c.lon)})).sort((a,b)=>(!!b.phone-!!a.phone)||a.d-b.d).slice(0,n)}
+const askFor=it=>it.kind==='spot'?`Why is spot ${it.n} recommended?`:it.kind==='con'?`How should I approach ${it.name} for permission?`:`Tell me about ${it.name||it.label} near ${scan.place||'here'}`;
+function detailSheet(it){
+  const grid=GEO.gridRef(it.lat,it.lon,8), tools=`<div class="acts"><button class="btn soft" data-old="${it.lat},${it.lon}">${ico('old')}Old maps</button><button class="btn soft" data-askq="${esc(askFor(it))}">${ico('ask')}Ask</button></div>`;
+  let h='',title=it.name||it.label;
+  if(it.kind==='spot'){title='Spot '+it.n;
+    h=(it.near?`<div class="note" style="margin-bottom:12px">${ico('warn')}<div>A scheduled monument is within 150 m. Stay outside the red area.</div></div>`:'')+
+    `<div class="group"><div class="row"><div class="grow"><div class="t2">Rating</div><div class="t1 b">${it.word}</div></div><span class="tag gold">${it.strength} out of 100</span></div><div class="row"><div class="grow"><div class="t2">Grid reference</div><div class="t1 b num">${grid}</div></div></div></div>
+    <h3 class="cap">Why here</h3><div class="group">${it.why.slice(0,5).map(w=>`<div class="row"><div class="grow t1">${esc(w.label)}</div><span class="t2 num">${fmtDist(w.d)} away</span></div>`).join('')}</div>${tools}`;
+    const f=nearestFarms(it.lat,it.lon);if(f.length)h+=`<h3 class="cap">Who to ask</h3><div class="group">${f.map(rowFor).join('')}</div>`;
+    h+=`<p class="foot">Old features drew people for centuries, and people drop things. Check the satellite photo for pasture or plough, and switch on Ground scan to look for humps and hollows.</p>`}
+  else if(it.kind==='con'){const web=safeUrl(it.web),sv=saved.find(x=>x.src===it.id);
+    h=`<div class="group">${it.phone?`<a class="row" href="${esc(telHref(it.phone))}"><div class="grow"><div class="t2">Phone</div><div class="t1 b num">${esc(it.phone)}</div></div>${ico('phone','color:var(--gold)')}</a>`:`<div class="row"><div class="grow"><div class="t1">No phone number published</div><div class="t2">Call in, or ask at the nearest farm shop who farms this land</div></div></div>`}
+    ${it.email?`<a class="row" href="mailto:${esc(it.email)}"><div class="grow"><div class="t2">Email</div><div class="t1">${esc(it.email)}</div></div></a>`:''}${web?`<a class="row" href="${esc(web)}" target="_blank" rel="noopener"><div class="grow"><div class="t2">Website</div><div class="t1">${esc(web.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</div></div>${chev()}</a>`:''}
+    ${it.addr?`<div class="row"><div class="grow"><div class="t2">Address</div><div class="t1">${esc(it.addr)}</div></div></div>`:''}<div class="row"><div class="grow"><div class="t2">What it is</div><div class="t1">${esc(it.type)}</div></div></div></div>
+    <div class="acts">${it.phone?`<a class="btn gold" href="${esc(telHref(it.phone))}">${ico('phone')}Call</a>`:''}${sv?`<span class="btn soft">Saved to My landowners</span>`:`<button class="btn" data-savecon="${esc(it.id)}">Save to My landowners</button>`}</div><p class="foot">Published by the business on OpenStreetMap.</p>`}
+  else if(it.kind==='mon'){const url=safeUrl(it.link)||(it.entry?'https://historicengland.org.uk/listing/the-list/list-entry/'+encodeURIComponent(it.entry):'');
+    h=`<div class="note">${ico('warn')}<div><b>Keep off.</b> Using a metal detector here without written consent from Historic England is a criminal offence, even with the landowner's permission.</div></div>
+    <div class="group" style="margin-top:12px"><div class="row"><div class="grow"><div class="t2">National Heritage List number</div><div class="t1 b num">${esc(it.entry||'Not given')}</div></div></div>${url?`<a class="row" href="${esc(url)}" target="_blank" rel="noopener"><div class="grow t1">Official record</div>${chev()}</a>`:''}</div>${tools}<p class="foot">The land around a monument is not protected by scheduling and is often rich in history.</p>`}
+  else{h=`<div class="group"><div class="row"><div class="grow"><div class="t1">${esc(it.wiki?it.wiki.extract||it.desc:it.desc||'A mapped historic feature. Old features draw centuries of footfall, so the ground around them often produces finds.')}</div><div class="t3" style="margin-top:8px">${esc(it.label)} · source: ${esc(it.wiki?'Wikipedia':it.src)}</div></div></div>${it.wiki?`<button class="row" data-wiki="${it.wiki.pageid}" data-title="${esc(it.wiki.title)}"><div class="grow t1 b">Read the full article</div>${chev()}</button>`:''}</div>${tools}`}
+  openSheet('detail',title,h);
+}
+
+/* ============ sheets and navigation ============ */
+function openSheet(id,title,html){closeSheets(true);if(title!=null)$('#'+id+'-title').textContent=title;if(html!=null)$('#'+id+'-body').innerHTML=html;const s=$('#s-'+id);s.style.transform='';s.classList.add('on');$('#scrim').classList.add('on');const b=s.querySelector('.body');if(b)b.scrollTop=0}
+function closeSheets(keep){$$('.sheet').forEach(s=>{s.classList.remove('on');s.style.transform=''});if(!keep){$('#scrim').classList.remove('on');setTimeout(()=>{if(!$('#s-web').classList.contains('on'))$('#web-frame').src='about:blank'},400)}}
+$('#scrim').addEventListener('click',()=>closeSheets());
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeSheets()));
+$$('.sheet header').forEach(hd=>{const s=hd.parentElement;let y0=null;
+  hd.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;hd.setPointerCapture(e.pointerId);s.classList.add('drag')});
+  hd.addEventListener('pointermove',e=>{if(y0==null)return;s.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});
+  const end=e=>{if(y0==null)return;s.classList.remove('drag');const dy=e.clientY-y0;y0=null;if(dy>110)closeSheets();else s.style.transform=''};
+  hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end)});
+function show(v){$('#app').classList.toggle('onmap',v==='map');$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='ref'?'home':v)))}
+function go(v){show(v);closeSheets();
+  if(v==='map')setTimeout(()=>{map.invalidateSize();renderCard();if(!scan.at&&scan.center&&mode==='aim'&&!go.seen){go.seen=1;centreOn(scan.center.lat,scan.center.lon,zoomFor(scan.center.lat,S.R))}if(scan.at&&mode!=='aim')centreOn(sel?sel.lat:scan.center.lat,sel?sel.lon:scan.center.lon,sel?undefined:zoomFor(scan.center.lat,scan.R));drawAim()},40);
+  if(v==='land')renderContacts();if(v==='finds')renderFinds();if(v==='ref')renderRef();if(v==='home')renderHome();if(v==='ask')renderAskIntro()}
+$$('#tabs button').forEach(b=>b.addEventListener('click',()=>{if(pick)endPick(false);go(b.dataset.v)}));
+function openWeb(title,url,credit,top){$('#web-title').textContent=title;$('#web-top').innerHTML=top||'';$('#web-credit').textContent=credit||'';$('#web-out').href=url;$('#web-frame').src=url;openSheet('web')}
+let oldAt=null, oldSeries=6;
+const nlsUrl=()=>`https://maps.nls.uk/geo/explore/#zoom=${oldAt.z}&lat=${oldAt.lat.toFixed(5)}&lon=${oldAt.lon.toFixed(5)}&layers=${oldSeries}&b=1`;
+function openOldMaps(lat,lon){const c=scan.center||{lat:map.getCenter().lat,lon:map.getCenter().lng};oldAt={lat:lat??(mode==='aim'?aimLL().lat:c.lat),lon:lon??(mode==='aim'?aimLL().lng:c.lon),z:16};
+  openWeb('Old maps',nlsUrl(),'National Library of Scotland',`<div class="seg" id="oldseg">${NLS.map(n=>`<button data-s="${n.id}" class="${n.id===oldSeries?'on':''}" style="font-size:14px">${n.name}</button>`).join('')}</div><div class="t3" id="oldyears" style="margin-top:8px;text-align:center"></div>`);syncOld()}
+function syncOld(){const n=NLS.find(x=>x.id===oldSeries);$('#oldyears').textContent='Ordnance Survey, '+n.sub+'. Drag the blue slider inside the map to fade it.'}
+$('#web-top').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;oldSeries=+b.dataset.s;$$('#oldseg button').forEach(x=>x.classList.toggle('on',x===b));const f=$('#web-frame');f.src='about:blank';setTimeout(()=>{f.src=nlsUrl();$('#web-out').href=nlsUrl()},60);syncOld()});
+$('#app').addEventListener('click',e=>{const t=e.target;
+  const o=t.closest('[data-old]');if(o){const v=o.dataset.old;if(v){const [a,b]=v.split(',').map(Number);openOldMaps(a,b)}else openOldMaps();return}
+  const w=t.closest('[data-wiki]');if(w){openWeb(w.dataset.title||'Article','https://en.m.wikipedia.org/?curid='+encodeURIComponent(w.dataset.wiki),'Wikipedia');return}
+  const a=t.closest('[data-askq]');if(a){go('ask');ask(a.dataset.askq);return}
+  const s=t.closest('[data-sel]');if(s){const it=findItem(s.dataset.sel);if(it){closeSheets();go('map');select(it)}return}
+  const sv=t.closest('[data-savecon]');if(sv){const x=scan.contacts.find(k=>k.id===sv.dataset.savecon);if(x)saveContact(x);return}
+  const fd=t.closest('[data-find]');if(fd){showFind(fd.dataset.find);return}
+  const f=t.closest('[data-fly]');if(f){const [x,y]=f.dataset.fly.split(',').map(Number);closeSheets();go('map');setTimeout(()=>centreOn(x,y,17,true),80);return}
+  const g=t.closest('[data-go]');if(g){const k=g.dataset.go;if(k==='find')openFind(null);else if(k==='account')accountSheet();else if(k==='list'){go('map');setTimeout(listSheet,120)}else if(k==='newsearch'){go('map');setTimeout(()=>setMode('aim'),80)}else if(k==='continue'){go('map');setTimeout(()=>{mode='results';runScan()},120)}else if(k==='nearme'){go('map');setTimeout(()=>{setMode('aim');locate(p=>{centreOn(p.coords.latitude,p.coords.longitude,zoomFor(p.coords.latitude,S.R));setTimeout(()=>runScan(),300)})},80)}else if(k==='locate'){go('map');setTimeout(()=>{setMode('aim');$('#b-loc').click()},80)}else go(k)}
+});
+async function saveContact(x){const rec={id:uid(),owner:me.id,src:x.id,name:x.name,type:x.type,phone:x.phone,web:x.web,email:x.email,addr:x.addr,lat:x.lat,lon:x.lon,status:'To contact',notes:'',added:Date.now(),updated:Date.now(),dirty:true};saved.push(rec);await DB.put('contacts',rec);queueSync();toast('Saved to My landowners');closeSheets();renderContacts();renderHome()}
+function styleSheet(){
+  let h=`<div class="group">`+Object.entries(BASES).map(([k,b])=>`<button class="row ${S.base===k?'sel':''}" data-base="${k}"><div class="grow"><div class="t1">${b.name}</div><div class="t2">${b.sub}</div></div>${S.base===k?ico('tick','color:var(--btn);stroke-width:2.4'):''}</button>`).join('')+`</div>
+  <div class="group" style="margin-top:18px"><div class="row"><div class="grow"><div class="t1">Ground scan</div><div class="t2">Laser survey of the ground. Shows bumps, banks and ditches</div></div><input type="checkbox" class="sw" id="st-ground" ${S.ground?'checked':''} aria-label="Ground scan"></div>
+  ${S.ground?`<div class="row"><div class="grow"><div class="t2">Strength</div><input type="range" id="st-lop" min="20" max="100" value="${Math.round(S.lidarOp*100)}" aria-label="Ground scan strength"></div></div>`:''}
+  <div class="row"><div class="grow"><div class="t1">Place names</div><div class="t2">Villages and roads on the satellite photo</div></div><input type="checkbox" class="sw" id="st-labels" ${S.labels?'checked':''} aria-label="Place names"></div></div>
+  <div class="group" style="margin-top:18px"><button class="row" data-old><div class="grow"><div class="t1">Old maps</div><div class="t2">Ordnance Survey, 1885 to 1961</div></div>${chev()}</button></div>`;
+  if(mtKey)h+=`<h3 class="cap">Old map laid over this map</h3><div class="group"><button class="row" data-ovl=""><div class="grow t1">Off</div>${!S.ovl?ico('tick','color:var(--btn);stroke-width:2.4'):''}</button>`+OVL.map(m=>`<button class="row" data-ovl="${m.id}"><div class="grow"><div class="t1">${m.name}</div><div class="t2">${m.years}</div></div>${S.ovl===m.id?ico('tick','color:var(--btn);stroke-width:2.4'):''}</button>`).join('')+`</div>`;
+  openSheet('detail','Map',h);
+}
+$('#detail-body').addEventListener('click',e=>{const b=e.target.closest('[data-base]');if(b){setBase(b.dataset.base);styleSheet();return}const o=e.target.closest('[data-ovl]');if(o){S.ovl=o.dataset.ovl;setOvl(o.dataset.ovl);styleSheet()}});
+$('#detail-body').addEventListener('input',e=>{const t=e.target;if(t.id==='st-labels')setLabels(t.checked);else if(t.id==='st-ground'){setGround(t.checked);if(t.type==='checkbox')setTimeout(()=>{if($('#s-detail').classList.contains('on')&&$('#st-labels'))styleSheet()},50)}else if(t.id==='st-lop'){S.lidarOp=t.value/100;(live.lidar||[]).forEach(l=>l.setOpacity(S.lidarOp));saveS()}});
+$('#b-style').addEventListener('click',styleSheet);
+
+
+/* ============ Home ============ */
+let mini=null, miniG=null;
+function drawMini(){const el=$('#mini');if(!el||!scan.center)return;
+  if(!mini||mini.getContainer()!==el){if(mini)mini.remove();mini=L.map(el,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,tap:false,zoomSnap:.1});
+    xyz(BASES.sat.url,{maxNativeZoom:19,maxZoom:20}).addTo(mini);miniG=L.layerGroup().addTo(mini)}
+  miniG.clearLayers();const c=scan.center,r=scan.poly||ring(c.lat,c.lon,scan.R||S.R);
+  L.polygon([[[-85,-179],[85,-179],[85,179],[-85,179]],r],{stroke:false,fillColor:'#000',fillOpacity:.35}).addTo(miniG);L.polygon(r,{color:'#fff',weight:2,fill:false}).addTo(miniG);
+  for(const l of scan.leads)L.circleMarker([l.lat,l.lon],{radius:5,color:'#fff',weight:1.5,fillColor:'#FF9500',fillOpacity:1}).addTo(miniG);
+  for(const m of monuments)L.polygon(m.rings,{color:'#FF2A2A',weight:1,fillColor:'#FF2A2A',fillOpacity:.4}).addTo(miniG);
+  mini.invalidateSize();mini.fitBounds(L.latLngBounds(r),{padding:[14,14],animate:false})}
+const WX={0:'Clear',1:'Mostly clear',2:'Part cloud',3:'Overcast',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Snow',73:'Snow',75:'Snow',80:'Showers',81:'Showers',82:'Heavy showers',95:'Thunder',96:'Thunder',99:'Thunder'};
+function conditions(){const w=scan.wx;if(!w||w.temp==null)return'';
+  let v,sub,good=true;
+  if(w.soil!=null&&w.soil<=.5){v='Ground likely frozen';sub='Hard digging today. Try south-facing slopes after midday.';good=false}
+  else if(w.now>0.3||[61,63,65,80,81,82,95,96,99].includes(w.code)){v='Raining now';sub='Take a cover for your control box. Wet soil gives stronger signals.';good=false}
+  else if(w.rain>25){v='Ground very wet';sub='Heavy going on plough. Pasture will be easier.'}
+  else if(w.rain>=2){v='Good conditions';sub='Recent rain has softened the ground and sharpens signals.'}
+  else{v='Dry and firm';sub='Easy walking. Signals can be weaker in dry soil.'}
+  let day='';if(w.sunset&&w.time){const m=Math.round((new Date(w.sunset)-new Date(w.time))/60000);day=m>0?`${Math.floor(m/60)} h ${m%60} min of daylight left`:'After sunset'}
+  return `<div class="cond"><div class="big num" style="color:${good?'var(--ink)':'var(--amber)'}">${Math.round(w.temp)}°</div><div style="flex:1;min-width:0"><div class="eyebrow">Today in ${esc(scan.place||scan.savedPlace||'your area')}</div><div class="t1 b serif" style="font-size:21px">${v}</div><div class="t2">${sub}</div><div class="facts"><span class="tag">${WX[w.code]||'Mixed'}</span><span class="tag">${Math.round(w.rain)} mm rain in 3 days</span>${day?`<span class="tag">${day}</span>`:''}</div></div></div>`}
+const PCOL={'Prehistoric':'#7A5C3E','Bronze Age':'#B0792C','Iron Age':'#6B7280','Roman':'#B42318','Early Medieval':'#5149C9','Medieval':'#0A7E8C','Post-Medieval':'#1F7A54','Modern':'#8A93A3','Unknown':'#C4C9D2'};
+const FAMOUS=[['Staffordshire Hoard','Found 2009, Staffordshire','Anglo-Saxon gold'],['Hoxne Hoard','Found 1992, Suffolk','Roman gold and silver'],['Vale of York Hoard','Found 2007, North Yorkshire','Viking silver'],['Frome Hoard','Found 2010, Somerset','52,503 Roman coins'],['Crosby Garrett Helmet','Found 2010, Cumbria','Roman cavalry helmet'],['Ringlemere Cup','Found 2001, Kent','Bronze Age gold'],['Chew Valley Hoard','Found 2019, Somerset','Norman Conquest silver'],['Winchester Hoard','Found 2000, Hampshire','Iron Age gold']];
+let famous=LS.get('famous',null), famBusy=false, wxBusy=false;
+async function loadFamous(){if(famBusy||(famous&&Date.now()-famous.t<6048e5))return;famBusy=true;
+  try{const p=new URLSearchParams({action:'query',format:'json',origin:'*',redirects:'1',titles:FAMOUS.map(f=>f[0]).join('|'),prop:'pageimages',piprop:'thumbnail',pithumbsize:'640',pilimit:'20'}),j=await jget('https://en.wikipedia.org/w/api.php?'+p),items={};
+    const red={};for(const r of (j.query&&j.query.redirects)||[])red[r.to]=r.from;
+    for(const pg of Object.values((j.query||{}).pages||{}))if(pg.pageid)items[red[pg.title]||pg.title]={id:pg.pageid,img:pg.thumbnail&&pg.thumbnail.source||''};
+    if(Object.keys(items).length){famous={t:Date.now(),items};LS.set('famous',famous);if($('#v-home').classList.contains('on'))renderHome()}}catch(e){}famBusy=false}
+async function homeWeather(){if(wxBusy||scan.wx||!scan.center)return;wxBusy=true;const w=await weather(scan.center);wxBusy=false;if(w){scan.wx=w;const el=$('#h-cond');if(el)el.innerHTML=conditions()}}
+function renderHome(){
+  if(!me)return;
+  const hr=new Date().getHours(), greet=hr<5?'Good evening':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening', tr=finds.filter(f=>f.treasure).length;
+  const hist=scan.wiki.filter(w=>w.img||WIKI_RE.some(r=>r[0].test(w.title+' '+w.desc))).slice(0,8);
+  const recent=finds.slice().sort((a,b)=>b.created-a.created).slice(0,8), place=scan.place||scan.savedPlace||'';
+  let h=`<div class="hello"><div class="grow"><small>${greet}</small><b>${esc(me.name)}</b></div><button class="av" data-go="account" aria-label="Your account">${esc(initials(me.name))}</button></div>`;
+  if(EMBED)h+=`<div class="note amber" style="margin-bottom:14px">${ico('warn')}<div>You are in a file preview. Maps and location need the app opened from its web link in Safari.</div></div>`;
+  h+=`<div class="start">`;
+  if(scan.center&&(scan.at||place)){h+=`<div style="position:relative"><div id="mini"></div></div><div class="in" style="margin-top:-14px;position:relative;z-index:600"><div class="eyebrow">${scan.at?'Your area':'Pick up where you left off'}</div><h2>${esc(place||'Your last area')}</h2><div class="t2">${scan.poly?'Your drawn area':rLabel(scan.R||S.R)+' around'}${scan.at?' · '+plural(scan.leads.length,'spot')+' · '+plural(scan.contacts.length,'farm')+(monuments.length?' · <span style="color:var(--red)">'+monuments.length+' protected</span>':''):''}</div>
+    <div class="acts"><button class="btn" data-go="${scan.at?'map':'continue'}">${scan.at?'Open the map':'Search here again'}</button><button class="btn soft" data-go="newsearch" style="flex:0 0 auto">New area</button></div>`}
+  else h+=`<div class="in"><div class="eyebrow">Start here</div><h2>Where shall we look?</h2><div class="t2">Choose any land in England or Wales. Hammered finds the old paths, history, farms and protected ground around it.</div>`;
+  h+=`<form class="hfield" id="hsearch">${ico('search','color:var(--sub);width:20px;height:20px;stroke-width:2.2')}<input id="hq" type="search" placeholder="Search a village or postcode" autocomplete="off" enterkeyhint="search" aria-label="Search a village or postcode"></form>
+    ${scan.center&&(scan.at||place)?'':`<div class="acts"><button class="btn" data-go="nearme">${ico('loc')}Near me</button><button class="btn soft" data-go="newsearch">Pick on the map</button></div>`}</div></div>`;
+  h+=`<div id="h-cond">${conditions()}</div>`;
+  h+=`<h2 class="st">Explore</h2><div class="launch">
+  <button data-go="${scan.at?'map':'newsearch'}"><i style="background:#FF9500">${ico('search')}</i><div><b>Find spots</b><span>${scan.at?plural(scan.leads.length,'spot')+' near '+esc(place||'you'):'Search any land for leads'}</span></div></button>
+  <button data-old><i style="background:#A2845E">${ico('old')}</i><div><b>Old maps</b><span>See the land in 1885</span></div></button>
+  <button data-go="find"><i style="background:#1C1C1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)">${ico('find')}</i><div><b>Log a find</b><span>${finds.length?plural(finds.length,'find')+' so far':'Photo, place and date'}</span></div></button>
+  <button data-go="land"><i style="background:#34C759">${ico('land')}</i><div><b>Permissions</b><span>${saved.length?plural(saved.length,'landowner')+' saved':'Farms and who to ask'}</span></div></button>
+  <button data-go="ask"><i style="background:#5856D6">${ico('ask')}</i><div><b>Ask</b><span>Any place, any question</span></div></button>
+  <button data-go="ref"><i style="background:#FF3B30">${ico('book')}</i><div><b>Guide</b><span>The law and clubs</span></div></button></div>`;
+  if(scan.at&&scan.leads.length)h+=`<h2 class="st">Where to look<button data-go="list">See all</button></h2><div class="group">${scan.leads.slice(0,3).map(rowFor).join('')}</div>`;
+  if(hist.length)h+=`<h2 class="st">History near ${esc(place||'you')}</h2><div class="hs">${hist.map(w=>{const m=WIKI_RE.find(r=>r[0].test(w.title+' '+w.desc));return `<button class="hcard" data-wiki="${w.pageid}" data-title="${esc(w.title)}" style="${w.img?'background-image:'+cssUrl(w.img):''}"><span class="tag">${fmtDist(w.d)} away</span><b>${esc(w.title)}</b><span>${esc(m?m[1]:w.desc||'Local history')}</span></button>`}).join('')}</div>`;
+  h+=`<h2 class="st">My collection${finds.length?'<button data-go="finds">See all</button>':''}</h2>`;
+  if(finds.length){const per={};finds.forEach(f=>per[f.period]=(per[f.period]||0)+1);const ord=Object.entries(per).sort((a,b)=>b[1]-a[1]);
+    h+=`<div class="hs">${recent.map(f=>`<button class="fcard" data-find="${f.id}"><i ${f.photos[0]?`style="background-image:url(${f.photos[0]})"`:''}>${f.photos[0]?'':ico('find','width:34px;height:34px;stroke-width:1.3')}</i><div><b>${esc(f.name)}</b><span>${esc(f.period==='Unknown'?'Period not sure':f.period)}</span></div></button>`).join('')}<button class="fcard" data-go="find" style="display:grid;place-items:center;align-content:center;gap:8px;color:var(--btn);font-weight:600;min-height:176px">${ico('plus','width:30px;height:30px')}Log a find</button></div>
+    <div class="group" style="padding:14px 16px;margin-top:10px"><div style="display:flex;align-items:baseline;gap:8px"><b class="num" style="font-size:30px;line-height:1;font-weight:700;letter-spacing:-.02em">${finds.length}</b><span class="t2">${finds.length===1?'find':'finds'} recorded${tr?' · <span style="color:var(--amber);font-weight:600">'+tr+' could be Treasure</span>':''}</span></div><div class="pbar">${ord.map(([p,n])=>`<i style="width:${n/finds.length*100}%;background:${PCOL[p]||'#999'}"></i>`).join('')}</div><div class="t3">${ord.slice(0,4).map(([p,n])=>`<span style="white-space:nowrap"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PCOL[p]||'#999'};margin-right:5px"></i>${esc(p==='Unknown'?'Not sure':p)} ${n}</span>`).join(' &nbsp; ')}</div></div>`}
+  else h+=`<div class="group"><div class="empty">${coin()}<b>Your first find goes here</b>Take a photo where it comes out of the ground. Hammered records the exact spot for you.<div class="acts" style="margin-top:18px"><button class="btn" data-go="find">${ico('plus')}Log a find</button></div></div></div>`;
+  h+=`<h2 class="st">Found by detectorists</h2><div class="hs">${FAMOUS.map(f=>{const it=famous&&famous.items[f[0]];return `<button class="fam" ${it?`data-wiki="${it.id}" data-title="${esc(f[0])}"`:''} style="${it&&it.img?'background-image:'+cssUrl(it.img):''}"><em>${f[1]}</em><b>${f[0]}</b><span>${f[2]}</span></button>`}).join('')}</div><p class="foot">Every one of these was found with a metal detector and reported properly. Tap one to read its story.</p>`;
+  $('#home-body').innerHTML=h;mini=null;if($('#mini')&&scan.center)setTimeout(drawMini,30);
+  const hs=$('#hsearch');if(hs)hs.onsubmit=e=>{e.preventDefault();const v=$('#hq').value.trim();if(!v)return;$('#hq').blur();go('map');$('#q').value=v;setTimeout(()=>$('#searchform').requestSubmit(),120)};
+  loadFamous();homeWeather();
+}
+
+/* ============ Land ============ */
+let cTab='near';
+const STATUSES=['To contact','Asked','Granted','Declined'], SCLS={'To contact':'','Asked':'amber','Granted':'ok','Declined':'red'};
+$$('#cseg button').forEach(b=>b.addEventListener('click',()=>{cTab=b.dataset.k;$$('#cseg button').forEach(x=>x.classList.toggle('on',x===b));renderContacts()}));
+const conCard=c=>`<div class="row" style="align-items:flex-start"><div class="dot c-farm">${ico(c.phone?'phone':'land')}</div><div class="grow"><div class="t1 b">${esc(c.name)}</div><div class="t2">${esc(c.type||'')}${c.d!=null?' · '+fmtDist(c.d)+' from centre':''}</div>${c.phone?`<div class="t1 b num" style="margin-top:4px;font-size:19px;user-select:all">${esc(c.phone)}</div>`:''}<div class="acts">${c.phone?`<a class="btn sm gold" href="${esc(telHref(c.phone))}">${ico('phone')}Call</a>`:''}${saved.some(x=>x.src===c.id)?'<span class="btn sm soft">Saved</span>':`<button class="btn sm soft" data-savecon="${esc(c.id)}">Save</button>`}<button class="btn sm soft" data-sel="${esc(c.id)}">Show on map</button></div></div></div>`;
+function renderContacts(){
+  const el=$('#contacts-body');let h='';
+  if(cTab==='near'){
+    if(!scan.at)h=`<div class="group"><div class="empty">${coin()}<b>No area chosen yet</b>Search an area on the map and the farms there appear here with any phone number they publish.<div class="acts" style="margin-top:18px"><button class="btn" data-go="newsearch">Choose an area</button></div></div></div>`;
+    else if(!scan.contacts.length)h=`<div class="group"><div class="empty"><b>No farms mapped here</b>Try a wider search around ${esc(scan.place||'this area')}.<div class="acts" style="margin-top:18px"><button class="btn" data-go="newsearch">Search wider</button></div></div></div>`;
+    else{const withP=scan.contacts.filter(c=>c.phone),no=scan.contacts.filter(c=>!c.phone);
+      h+=`<div class="t2" style="margin:0 4px 12px">${scan.poly?'In your drawn area near':'Within '+rLabel(scan.R)+' of'} ${esc(scan.place||'your search')}</div>`;
+      if(withP.length)h+=`<h3 class="cap" style="margin-top:0">With a phone number</h3><div class="group">${withP.map(conCard).join('')}</div>`;
+      if(no.length)h+=`<h3 class="cap">No number published</h3><div class="group">${no.slice(0,40).map(conCard).join('')}</div>`}
+    h+=`<p class="foot">Numbers are business lines published on OpenStreetMap. Many working farms list none. A farm shop or the parish clerk can usually tell you who farms a field.</p>`;
+  }else{
+    h=`<button class="btn wide" id="c-add">${ico('plus')}Add a landowner</button>`;
+    if(!saved.length)h+=`<div class="group" style="margin-top:16px"><div class="empty">${coin()}<b>Nobody here yet</b>Keep track of who you have asked and who said yes.</div></div>`;
+    else h+=`<div class="group" style="margin-top:16px">`+saved.slice().sort((a,b)=>b.added-a.added).map(c=>`<div class="row" style="align-items:flex-start"><div class="grow"><div style="display:flex;gap:10px;align-items:center"><div class="t1 b" style="flex:1">${esc(c.name)}</div><span class="tag ${SCLS[c.status]}">${esc(c.status)}</span></div><div class="t2">${esc(c.type||'Landowner')}${c.phone?' · <span class="num">'+esc(c.phone)+'</span>':''}</div>${c.notes?`<div class="t2" style="color:var(--ink)">${esc(c.notes)}</div>`:''}<div class="acts">${c.phone?`<a class="btn sm gold" href="${esc(telHref(c.phone))}">${ico('phone')}Call</a>`:''}<button class="btn sm soft" data-note="${c.id}">Update</button></div></div></div>`).join('')+`</div><p class="foot">Get permission in writing and agree how finds are shared before you detect.</p>`;
+  }
+  el.innerHTML=h;
+}
+$('#contacts-body').addEventListener('click',e=>{const n=e.target.closest('[data-note]');if(n)editContact(saved.find(x=>x.id===n.dataset.note));if(e.target.closest('#c-add'))editContact(null)});
+function editContact(c){
+  let st=c?c.status:'To contact';
+  openSheet('detail',c?c.name:'Add a landowner',`<form id="cform"><div class="group"><label class="field"><span>Name</span><input id="c-name" required value="${esc(c?c.name:'')}" placeholder="Mr Hughes, Manor Farm"></label><label class="field"><span>Phone</span><input id="c-phone" type="tel" value="${esc(c?c.phone:'')}" placeholder="01285 000000"></label></div>
+  <h3 class="cap">Where things stand</h3><div class="seg" id="c-st" style="flex-wrap:wrap">${STATUSES.map(s=>`<button type="button" data-s="${s}" class="${s===st?'on':''}" style="font-size:14.5px">${s}</button>`).join('')}</div>
+  <div class="group" style="margin-top:16px"><label class="field"><span>Notes</span><textarea id="c-notes" rows="4" placeholder="Which fields, when you asked, what was agreed">${esc(c?c.notes:'')}</textarea></label></div><button class="btn wide" style="margin-top:20px">Save</button>${c?'<button type="button" class="btn wide red" id="c-del" style="margin-top:10px">Remove</button>':''}</form>`);
+  $('#c-st').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st=b.dataset.s;$$('#c-st button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#cform').addEventListener('submit',async e=>{e.preventDefault();const r=c||{id:uid(),owner:me.id,type:'Landowner',added:Date.now()};r.name=$('#c-name').value.trim();r.phone=$('#c-phone').value.trim();r.notes=$('#c-notes').value.trim();r.status=st;r.updated=Date.now();r.dirty=true;if(!c)saved.push(r);await DB.put('contacts',r);queueSync();closeSheets();cTab='saved';$$('#cseg button').forEach(x=>x.classList.toggle('on',x.dataset.k==='saved'));renderContacts();toast('Saved')});
+  if(c)$('#c-del').onclick=async function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Tap again to remove';return}saved=saved.filter(x=>x.id!==c.id);await DB.del('contacts',c.id);markDeleted('contacts',c.id);closeSheets();renderContacts()};
+}
+
+/* ============ Finds ============ */
+const PERIODS=['Unknown','Prehistoric','Bronze Age','Iron Age','Roman','Early Medieval','Medieval','Post-Medieval','Modern'];
+const MATERIALS=['Copper alloy','Silver','Gold','Lead','Iron','Pewter','Ceramic','Flint or stone','Glass','Other'];
+$('#f-period').innerHTML=PERIODS.map(p=>`<option value="${p}">${p==='Unknown'?'Not sure':p}</option>`).join('');$('#f-material').innerHTML=MATERIALS.map(p=>`<option>${p}</option>`).join('');
+let draft=null, fFilter='All', lastFix=null;
+const findRow=f=>`<button class="row" data-find="${f.id}"><div class="thumb" ${f.photos[0]?`style="background-image:url(${f.photos[0]})"`:''}>${f.photos[0]?'':ico('find')}</div><div class="grow"><div class="t1 b">${esc(f.name)}</div><div class="t2">${esc(f.period==='Unknown'?'Period not sure':f.period)} · ${esc(f.material)}</div><div class="t3">${esc(f.land||f.grid)} · ${esc(f.date||'')}</div></div>${f.treasure?'<span class="tag gold">Treasure?</span>':chev()}</button>`;
+function openFind(f,keep){
+  if(!keep){const fresh=lastFix&&Date.now()-lastFix.t<120000, c=mode==='aim'||!scan.center?map.getCenter():L.latLng(scan.center.lat,scan.center.lon);
+    draft=f?JSON.parse(JSON.stringify(f)):{id:uid(),owner:me.id,photos:[],lat:fresh?lastFix.lat:c.lat,lon:fresh?lastFix.lon:c.lng,acc:fresh?lastFix.acc:null,date:new Date().toISOString().slice(0,10),created:Date.now()};
+    $('#f-name').value=draft.name||'';$('#f-period').value=draft.period||'Unknown';$('#f-material').value=draft.material||'Copper alloy';$('#f-depth').value=draft.depth??'';$('#f-date').value=draft.date||'';$('#f-land').value=draft.land||'';$('#f-treasure').checked=!!draft.treasure;$('#f-pas').value=draft.pas||'';$('#f-notes').value=draft.notes||'';
+    if(!f&&!fresh&&!EMBED&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{if(!draft||draft.picked)return;lastFix={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};Object.assign(draft,{lat:lastFix.lat,lon:lastFix.lon,acc:lastFix.acc});drawLoc()},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:10000})}
+  $('#find-title').textContent=finds.some(x=>x.id===draft.id)?'Edit find':'Log a find';
+  $('#landlist').innerHTML=[...new Set([...saved.map(s=>s.name),...finds.map(x=>x.land).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('');
+  drawPhotos();drawLoc();openSheet('find');
+}
+function drawPhotos(){$('#f-photos').innerHTML=draft.photos.map((p,i)=>`<div class="ph" style="background-image:url(${p})"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')+(draft.photos.length<4?`<button type="button" class="ph" id="f-add">${ico('cam','width:28px;height:28px')}<span>Add photo</span></button>`:'')}
+function drawLoc(){
+  $('#f-grid').textContent=GEO.gridRef(draft.lat,draft.lon,10)||'Outside Great Britain';$('#f-ll').textContent=draft.acc?'From your phone, accurate to '+Math.round(draft.acc)+' m':draft.picked?'Picked on the map':'Middle of your map. Change it below if needed';
+  const m=inMonument(draft.lat,draft.lon);
+  $('#f-warn').innerHTML=m?`<div class="note">${ico('warn')}<div><b>This spot is inside a scheduled monument</b> (${esc(m.name)}). Detecting here without consent is an offence. Please check the location.</div></div>`:'';
+}
+$('#f-photos').addEventListener('click',e=>{if(e.target.closest('#f-add'))$('#f-file').click();const r=e.target.closest('[data-rm]');if(r){draft.photos.splice(+r.dataset.rm,1);drawPhotos()}});
+$('#f-file').addEventListener('change',async e=>{for(const file of [...e.target.files].slice(0,4-draft.photos.length)){try{draft.photos.push(await shrink(file))}catch(err){toast('That photo could not be read.')}}e.target.value='';drawPhotos()});
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};img.onerror=rej;img.src=u})}
+$('#f-usegps').addEventListener('click',()=>locate(p=>{Object.assign(draft,{lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,picked:false});drawLoc();toast('Location set, accurate to '+Math.round(p.coords.accuracy)+' m')}));
+$('#f-pick').addEventListener('click',()=>{pick=true;closeSheets();show('map');$('#cross').style.display='block';$('#pickbar').style.display='block';$('#aim').style.display='none';renderCard();setTimeout(()=>{map.invalidateSize();map.setView([draft.lat,draft.lon],Math.max(map.getZoom(),17));onMove()},40)});
+function endPick(ok){if(!pick)return;pick=false;$('#cross').style.display='none';$('#pickbar').style.display='none';if(ok){const c=map.getCenter();Object.assign(draft,{lat:c.lat,lon:c.lng,acc:null,picked:true})}renderCard()}
+$('#pick-ok').addEventListener('click',()=>{endPick(true);openFind(null,true)});
+$('#pick-no').addEventListener('click',()=>{endPick(false);openFind(null,true)});
+$('#findform').addEventListener('submit',async e=>{e.preventDefault();
+  Object.assign(draft,{owner:me.id,updated:Date.now(),dirty:true,name:$('#f-name').value.trim(),period:$('#f-period').value,material:$('#f-material').value,depth:$('#f-depth').value===''?null:+$('#f-depth').value,date:$('#f-date').value,land:$('#f-land').value.trim(),treasure:$('#f-treasure').checked,pas:$('#f-pas').value.trim(),notes:$('#f-notes').value.trim(),grid:GEO.gridRef(draft.lat,draft.lon,10)});
+  const i=finds.findIndex(x=>x.id===draft.id);i>=0?finds[i]=draft:finds.push(draft);
+  try{await DB.put('finds',draft)}catch(err){toast('Storage is full. Save a backup, then remove some photos.',4200)}
+  const tr=draft.treasure;draft=null;closeSheets();drawFinds();renderFinds();renderHome();queueSync();
+  toast(tr?'Saved. Possible Treasure must be reported to the coroner within 14 days.':'Find saved to your collection',tr?5200:2400)});
+function renderFinds(){
+  const el=$('#finds-body'), add=`<button class="btn wide gold" data-go="find" style="margin-bottom:18px">${ico('plus')}Log a find</button>`;
+  if(!finds.length){el.innerHTML=add+`<div class="group"><div class="empty">${coin()}<b>Nothing recorded yet</b>Log each find where it comes out of the ground. Hammered saves the photo, the exact spot and the date, which is what your Finds Liaison Officer needs.</div></div><p class="foot">Your finds are saved to your account and are private to you.</p>`;return}
+  const per=[...new Set(finds.map(f=>f.period))], list=finds.filter(f=>fFilter==='All'||f.period===fFilter).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created);
+  el.innerHTML=add+(per.length>1?`<div class="fchips">${['All',...PERIODS.filter(p=>per.includes(p))].map(p=>`<button class="${fFilter===p?'on':''}" data-pf="${p}">${p==='Unknown'?'Not sure':p}</button>`).join('')}</div>`:'')+
+  `<div class="group">${list.map(findRow).join('')}</div><p class="foot">${plural(finds.length,'find')} in ${esc(me.name)}'s collection. They sync to your account automatically.</p>`;
+  el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{fFilter=b.dataset.pf;renderFinds()});
+}
+function showFind(id){
+  const f=finds.find(x=>x.id===id);if(!f)return;const m=inMonument(f.lat,f.lon);
+  openSheet('detail',f.name,`${f.photos.map(p=>`<img class="hero-img" src="${p}" alt="Photo of ${esc(f.name)}">`).join('')}
+  ${f.treasure?`<div class="note amber" style="margin-bottom:12px">${ico('warn')}<div><b>Could be Treasure.</b> Report it to the coroner within 14 days. Your Finds Liaison Officer will help you do this.</div></div>`:''}
+  ${m?`<div class="note" style="margin-bottom:12px">${ico('warn')}<div>This findspot falls inside a scheduled monument (${esc(m.name)}).</div></div>`:''}
+  <div class="group"><div class="row"><div class="grow"><div class="t2">Period and material</div><div class="t1 b">${esc(f.period==='Unknown'?'Not sure':f.period)} · ${esc(f.material)}</div></div></div>
+  <div class="row"><div class="grow"><div class="t2">Findspot</div><div class="t1 b num">${esc(f.grid)}</div>${f.land?`<div class="t2">${esc(f.land)}</div>`:''}</div></div>
+  <div class="row"><div class="grow"><div class="t2">Found</div><div class="t1 b">${esc(f.date||'Not dated')}${f.depth!=null?' · '+f.depth+' cm deep':''}</div></div></div>
+  ${f.pas?`<div class="row"><div class="grow"><div class="t2">PAS record</div><div class="t1 b">${esc(f.pas)}</div></div></div>`:''}${f.notes?`<div class="row"><div class="grow"><div class="t2">Notes</div><div class="t1" style="white-space:pre-wrap">${esc(f.notes)}</div></div></div>`:''}</div>
+  <div class="acts"><button class="btn soft" data-fly="${f.lat},${f.lon}">Show on map</button><button class="btn soft" id="fd-edit">Edit</button></div><div class="acts"><button class="btn red" id="fd-del">Delete this find</button></div>`);
+  $('#fd-edit').onclick=()=>openFind(f);
+  $('#fd-del').onclick=async function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Tap again to delete';return}finds=finds.filter(x=>x.id!==id);await DB.del('finds',id);markDeleted('finds',id);closeSheets();drawFinds();renderFinds();renderHome()};
+}
+function download(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved '+name)}catch(e){toast('This browser blocked the download.')}}
+function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',cols=['name','period','material','date','grid','lat','lon','depth','land','treasure','pas','notes'];
+  download('hammered-finds-'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+['Object,Period,Material,Date found,Grid reference,Latitude,Longitude,Depth (cm),Land,Possible Treasure,PAS record,Notes',...finds.map(f=>cols.map(c=>q(c==='treasure'?(f[c]?'Yes':'No'):c==='lat'||c==='lon'?f[c].toFixed(6):f[c])).join(','))].join('\r\n'),'text/csv')}
+async function importBackup(e){const file=e.target.files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='hammered'||!Array.isArray(j.finds))throw 0;let n=0;
+  for(const f of j.finds){if(!f||typeof f.id!=='string'||typeof f.lat!=='number'||typeof f.lon!=='number')continue;f.owner=me.id;f.dirty=true;f.updated=Date.now();delete f.pmap;f.photos=(Array.isArray(f.photos)?f.photos:[]).filter(p=>typeof p==='string'&&p.startsWith('data:image/'));f.name=String(f.name||'Find');f.period=PERIODS.includes(f.period)?f.period:'Unknown';f.material=String(f.material||'Other');f.grid=GEO.gridRef(f.lat,f.lon,10);if(!finds.some(x=>x.id===f.id)){finds.push(f);await DB.put('finds',f);n++}}
+  for(const c of j.contacts||[]){if(c&&typeof c.id==='string'&&!saved.some(x=>x.id===c.id)){c.owner=me.id;c.dirty=true;c.updated=Date.now();c.status=STATUSES.includes(c.status)?c.status:'To contact';saved.push(c);await DB.put('contacts',c)}}queueSync();
+  drawFinds();renderFinds();renderHome();closeSheets();toast(plural(n,'find')+' restored')}catch(err){toast('That file is not a Hammered backup.')}e.target.value=''}
+
+/* ============ Ask ============ */
+const chat=[];
+const md=t=>{const out=[];let ul=null;for(const raw of String(t).split(/\n/)){const line=esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/,'');const m=line.match(/^\s*[-•*]\s+(.*)/);if(m){if(!ul){ul=[];out.push(ul)}ul.push(m[1])}else{ul=null;if(line.trim())out.push(line)}}return out.map(x=>Array.isArray(x)?'<ul>'+x.map(i=>'<li>'+i+'</li>').join('')+'</ul>':'<p>'+x+'</p>').join('')};
+function renderAskIntro(){
+  $('#askmode').textContent=aiKey?'Claude with web search, using your search area':'Answers from your search area and public records';
+  if(chat.length)return;const p=scan.place||'here';
+  $('#asklog').innerHTML=`<div class="msg a">Hello ${esc(myName())}. Tap a question, or type your own.</div><div class="sugg">${[`What is the history around ${p}?`,'Which farms could I ask for permission?','Why are these spots recommended?','Is any land here protected?','What has been found at Meols?'].map(s=>`<button data-askq="${esc(s)}">${ico('ask')}<span>${esc(s)}</span></button>`).join('')}</div>`;
+}
+function pushMsg(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;const log=$('#asklog');log.querySelector('.sugg')?.remove();log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+const farmList=arr=>arr.map(c=>`<div class="mrow"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="t3">${esc(c.type)} · ${fmtDist(c.d)}${c.phone?' · <span class="num">'+esc(c.phone)+'</span>':' · no number listed'}</div></div>${c.phone?`<a class="btn sm gold" href="${esc(telHref(c.phone))}">Call</a>`:`<button class="btn sm soft" data-sel="${esc(c.id)}">Map</button>`}</div>`).join('');
+async function geocodePlace(q){const m=q.match(/\b(?:in|on|near|around|at|about|of|for)\s+(?:the\s+)?([A-Z][\w'’-]*(?:\s+(?:[A-Z][\w'’-]*|on|upon|le|in|by|St\.?))*)/);if(!m)return null;const name=m[1].trim();if(/^(I|What|Why|How|Is|Are|Can)$/.test(name))return null;
+  try{const j=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=gb&limit=1&q='+encodeURIComponent(name));if(j[0])return{name,lat:+j[0].lat,lon:+j[0].lon}}catch(e){}return null}
+async function pasSummary(term){try{const j=await jget('https://finds.org.uk/database/search/results/q/'+encodeURIComponent(term)+'/format/json',7000);const total=+(j.meta&&j.meta.totalResults)||0,res=j.results||[];if(!total)return null;
+  const tally=k=>Object.entries(res.reduce((a,r)=>{const v=r[k];if(v)a[v]=(a[v]||0)+1;return a},{})).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]);
+  return{total,types:tally('objecttype'),periods:tally('broadperiod')}}catch(e){return null}}
+async function localAnswer(q){
+  const ql=q.toLowerCase(), place=await geocodePlace(q), here=scan.center, elsewhere=place&&(!here||dist(place.lat,place.lon,here.lat,here.lon)>Math.max(scan.R*1.5,3000));
+  const at=elsewhere?place:(here?{name:scan.place||'your search area',lat:here.lat,lon:here.lon}:place);
+  const jump=elsewhere?`<div class="acts"><button class="btn sm" data-jump="${place.lat},${place.lon}">Search around ${esc(place.name)}</button></div>`:'';
+  if(/\bwhy\b|reason|recommend|best (spot|place)|where should|hotspot|top spot|spot \d/.test(ql)&&!elsewhere){
+    if(!scan.leads.length)return md(scan.at?'No spots stood out in your search area. A spot needs at least two kinds of old feature close together, such as a path crossing near a church. Try a wider search.':'Search an area on the map first, then I can explain each recommended spot.');
+    const n=+(ql.match(/spot (\d+)/)||[])[1], ls=n&&scan.leads[n-1]?[scan.leads[n-1]]:scan.leads.slice(0,3);
+    return md('A spot is recommended where several different old features sit within about 600 m of each other. Roman roads and recorded archaeological sites count most, then fords, churches and manors, then old paths. Ground inside a protected monument is never recommended.')+ls.map(l=>`<div class="mrow"><div style="flex:1;min-width:0"><b>Spot ${l.n}: ${esc(l.title)}</b><div class="t3">${l.why.slice(0,4).map(w=>esc(w.label)+' '+fmtDist(w.d)).join(' · ')}</div>${l.near?'<div class="t3" style="color:var(--red)">Protected site within 150 m</div>':''}</div><button class="btn sm soft" data-sel="${l.id}">Map</button></div>`).join('')}
+  if(/farm|permission|landowner|who (do|can|should) i ask|who owns|logs/.test(ql)){
+    if(elsewhere)return md(`I have not searched around ${place.name} yet. Search there and I will list the farms, farm shops and log sellers with any phone number they publish.`)+jump;
+    if(!scan.contacts.length)return md(scan.at?'No farms or rural businesses are mapped in your search area. Try a wider search.':'Search an area on the map first and I will list the farms there.');
+    const np=scan.contacts.filter(c=>c.phone).length;
+    return md(`${plural(scan.contacts.length,'farm or rural business','farms and rural businesses')} within ${rLabel(scan.R)} of ${scan.place||'your search'}, and ${np} publish a phone number. Start with a farm shop: they deal with the public and usually know who farms each field.`)+farmList(scan.contacts.slice(0,6))+md('Offer a written agreement on how finds are shared, and mention your insurance if you are an NCMD member.')}
+  if(/protect|scheduled|legal|allowed|law|can i (detect|dig)|treasure/.test(ql)&&!/found|history/.test(ql)){
+    const t=monuments.length?`${plural(monuments.length,'scheduled monument')} in your search area: ${monuments.slice(0,5).map(m=>m.name).join('; ')}. Detecting on these without consent from Historic England is a criminal offence.`:(monFail?'I could not reach Historic England to check protected land here.':'No scheduled monuments are in your search area.');
+    return md(t+'\n\nEverywhere else you still need the landowner\'s permission. Possible Treasure must be reported to the coroner within 14 days. Sites of Special Scientific Interest, National Trust and Ministry of Defence land have their own rules.')}
+  if(!at)return md('Tell me which place you mean, or search an area on the map first. For example: "What is the history around Cirencester?"');
+  const [wk,pas]=await Promise.all([elsewhere||!scan.wiki.length?wikiNear(at.lat,at.lon,5000,20):Promise.resolve(scan.wiki),/found|finds|hoard|recorded|coin/.test(ql)||elsewhere?pasSummary(at.name):Promise.resolve(null)]);
+  const top=wk.find(w=>w.title.toLowerCase().includes(String(at.name).toLowerCase().split(' ')[0]))||wk[0];
+  const hist=wk.filter(w=>WIKI_RE.some(r=>r[0].test(w.title+' '+w.desc))).slice(0,6);
+  let h='';
+  if(pas)h+=md(`The Portable Antiquities Scheme database holds **${pas.total.toLocaleString('en-GB')} records** matching "${at.name}".${pas.types.length?' The most common object types among the latest are '+pas.types.join(', ').toLowerCase()+'.':''}${pas.periods.length?' Periods: '+pas.periods.join(', ').toLowerCase()+'.':''}`);
+  else if(/found|finds|hoard|recorded/.test(ql))h+=md(`I could not read the Portable Antiquities Scheme database from here, so I cannot count recorded finds for ${at.name}.`);
+  if(top&&top.extract)h+=md(`**${top.title}.** ${top.extract}`)+`<div class="acts"><button class="btn sm soft" data-wiki="${top.pageid}" data-title="${esc(top.title)}">Read the full article</button></div>`;
+  if(hist.length)h+=md('Recorded historic sites nearby:')+hist.map(w=>`<div class="mrow"><div style="flex:1;min-width:0"><b>${esc(w.title)}</b><div class="t3">${esc(w.desc||'')} · ${fmtDist(dist(at.lat,at.lon,w.lat,w.lon))}</div></div><button class="btn sm soft" data-wiki="${w.pageid}" data-title="${esc(w.title)}">Read</button></div>`).join('');
+  if(!h)h=md(`I found nothing recorded about ${at.name} in the sources I can reach.`);
+  return h+jump+`<div class="src">Sources: ${pas?'Portable Antiquities Scheme, ':''}Wikipedia</div>`;
+}
+function context(){const c=scan.center;return JSON.stringify({user:myName(),place:scan.place,county:scan.county,grid:c?GEO.gridRef(c.lat,c.lon,6):null,search_radius_m:scan.R,
+  spots:scan.leads.map(l=>({n:l.n,grid:l.grid,rating:l.word,why:l.why.slice(0,4).map(w=>w.label+' '+Math.round(w.d)+'m'),protected_within_150m:l.near})),
+  historic:scan.heritage.slice(0,30).map(h=>({type:h.label,name:h.name})),
+  old_ways:{roman:scan.paths.filter(p=>p.roman).length,rights_of_way:scan.paths.filter(p=>p.prow).length,tracks:scan.paths.filter(p=>!p.prow&&!p.roman).length},
+  farms:scan.contacts.slice(0,20).map(f=>({name:f.name,type:f.type,phone:f.phone||null,metres:Math.round(f.d)})),
+  scheduled_monuments:monuments.slice(0,20).map(m=>m.name),my_landowners:saved.map(s=>({name:s.name,status:s.status})),my_finds:finds.slice(0,30).map(f=>({object:f.name,period:f.period}))})}
+async function claudeAnswer(q){
+  const msgs=chat.slice(-8).map(m=>({role:m.role,content:m.text})).concat([{role:'user',content:q}]);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:1100,system:'You are the assistant inside Hammered, a metal detecting research app for England and Wales. Many users are retired: answer warmly, briefly and in plain British English, in short paragraphs and short bullet lists. Use the JSON below as the user\'s search area. Use web search for questions about what has been found or recorded at a place, and name your sources. Never suggest detecting on scheduled monuments or without landowner permission. If you are unsure, say so.\n\nSEARCH AREA:\n'+context(),tools:[{type:'web_search_20250305',name:'web_search',max_uses:4}],messages:msgs})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  let text='';const src=new Map();for(const b of j.content||[]){if(b.type==='text'){text+=b.text;for(const c of b.citations||[])if(c.url)src.set(c.url,c.title||c.url)}}
+  const links=[...src].slice(0,5).map(([u,t])=>{const s=safeUrl(u);return s?`<a href="${esc(s)}" target="_blank" rel="noopener">${esc(String(t).slice(0,60))}</a>`:''}).filter(Boolean);
+  return {html:md(text||'No answer came back.')+(links.length?`<div class="src">Sources: ${links.join(' · ')}</div>`:''),text};
+}
+let asking=false;
+async function ask(q){q=String(q||'').trim();if(!q||asking)return;asking=true;
+  if(!chat.length)$('#asklog').innerHTML='';
+  pushMsg('u',esc(q));const wait=pushMsg('a','<span class="dots"><i></i><i></i><i></i></span>');
+  let html,text='';
+  try{if(aiKey){try{const a=await claudeAnswer(q);html=a.html;text=a.text}catch(e){html=await localAnswer(q)+`<div class="src">Claude could not be reached (${esc(String(e.message).slice(0,80))}), so this answer uses map data only.</div>`}}else html=await localAnswer(q)}
+  catch(e){html=md('Something went wrong fetching that. Check your connection and try again.')}
+  wait.innerHTML=html;chat.push({role:'user',text:q},{role:'assistant',text:text||wait.textContent.slice(0,1500)});
+  $('#asklog').scrollTop=$('#asklog').scrollHeight;asking=false}
+$('#askbar').addEventListener('submit',e=>{e.preventDefault();const t=$('#askq'),v=t.value;t.value='';t.style.height='';$('#asksend').disabled=true;ask(v)});
+$('#askq').addEventListener('input',e=>{const t=e.target;$('#asksend').disabled=!t.value.trim();t.style.height='';t.style.height=Math.min(120,t.scrollHeight)+'px'});
+$('#askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askbar').requestSubmit()}});
+$('#asklog').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){const [a,b]=j.dataset.jump.split(',').map(Number);go('map');setTimeout(()=>{setMode('aim');centreOn(a,b,zoomFor(a,S.R));setTimeout(()=>runScan(),300)},80)}});
+
+/* ============ Guide ============ */
+const CLUBS=[['Wessex Metal Detecting Association','Berkshire'],['Magiovinium Metal Detecting Club','Buckinghamshire'],['Cambridge and East Cambs Metal Detectors Club','Cambridgeshire'],['Phoenix Metal Detecting Club','Cambridgeshire'],['Crewe and Nantwich Metal Detecting Society','Cheshire'],['South Lancs and Cheshire Metal Detecting Club','Cheshire'],['Kendal and District Metal Detecting Club','Cumbria'],['Cumbrian Seekers Metal Detecting Club','Cumbria'],['High Peak Metal Detecting Club','Derbyshire'],['Taw and Torridge Metal Detecting Club','Devon'],['Torbay Metal Detecting Club','Devon'],['Weymouth and Portland Metal Detecting Club','Dorset'],['County Durham Metal Detectorists','Durham'],['Stockport Metal Detecting Club','Greater Manchester'],['Dartford Metal Detecting Club','Kent'],['Mid Kent Metal Detecting Club','Kent'],['Ashfield Metal Detecting Club','Nottinghamshire'],['Oxford Blues Metal Detecting Club','Oxfordshire'],['Camberley and Bagshot Metal Detecting Club','Surrey'],['Swansea Metal Detecting Club','Swansea'],['Mid Wales Metal Detecting','Powys'],['Phoenix Historical and Detecting Society','Wiltshire']];
+function renderRef(){
+  const cty=scan.county||'', near=CLUBS.filter(c=>cty&&cty.toLowerCase().includes(c[1].toLowerCase())), rest=CLUBS.filter(c=>!near.includes(c));
+  const club=c=>`<div class="row"><div class="grow"><div class="t1 b">${esc(c[0])}</div><div class="t2">${esc(c[1])}</div></div></div>`;
+  const link=(href,t,s)=>`<a class="row" href="${href}" target="_blank" rel="noopener"><div class="grow"><div class="t1 b" style="color:var(--ink)">${t}</div><div class="t2">${s}</div></div>${chev()}</a>`;
+  $('#ref-body').innerHTML=`
+  <h2 class="st" style="margin-top:6px">The law, in short</h2>
+  <div class="group"><ul class="law">
+  <li><b>Ask first.</b> Detecting without the landowner's permission is trespass, and taking finds is theft.</li>
+  <li><b>Keep off scheduled monuments.</b> Detecting on one without official consent is a criminal offence. They are red on the map.</li>
+  <li><b>Report Treasure.</b> Tell the coroner within 14 days of realising a find may be Treasure. Your Finds Liaison Officer will help.</li>
+  <li><b>Record other finds</b> with the Portable Antiquities Scheme, with an accurate grid reference.</li>
+  <li><b>Check other restrictions</b> on nature reserves, National Trust, Forestry and Ministry of Defence land, and on beaches.</li>
+  </ul></div>
+  <div class="group" style="margin-top:16px">${link('https://finds.org.uk/getinvolved/guides/codeofpractice','Code of Practice','For responsible metal detecting')}${link('https://finds.org.uk/treasure','What counts as Treasure','And how to report it')}${link('https://finds.org.uk/contacts','Your Finds Liaison Officer','One for every county')}</div>
+
+  <h2 class="st">Clubs and groups</h2>
+  ${near.length?`<h3 class="cap" style="margin-top:0">Near ${esc(cty)}</h3><div class="group">${near.map(club).join('')}</div><h3 class="cap">Elsewhere</h3>`:''}
+  <div class="group">${rest.map(club).join('')}</div>
+  <div class="group" style="margin-top:16px">${link('https://www.ncmd.co.uk/clubs','National club directory','Current contact details for every club')}</div>
+
+  <h2 class="st">Where the information comes from</h2>
+  <div class="group"><ul class="law" style="color:var(--sub)">
+  <li><b style="color:var(--ink)">Old maps:</b> National Library of Scotland.</li>
+  <li><b style="color:var(--ink)">Ground scan:</b> Environment Agency and Welsh Government laser surveys.</li>
+  <li><b style="color:var(--ink)">Protected land:</b> Historic England, updated daily. Cadw for Wales.</li>
+  <li><b style="color:var(--ink)">Paths, features, farms and phone numbers:</b> OpenStreetMap. Coverage varies by parish.</li>
+  <li><b style="color:var(--ink)">Histories and photos:</b> Wikipedia. <b style="color:var(--ink)">Weather:</b> Open-Meteo.</li>
+  </ul></div>
+
+  <h2 class="st">Optional extras</h2>
+  <div class="group"><label class="field"><span>Claude API key, for full AI answers in Ask</span><input id="r-ai" value="${esc(aiKey)}" placeholder="sk-ant-…" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+  <label class="field"><span>MapTiler key, to lay old maps over the live map</span><input id="r-mt" value="${esc(mtKey)}" placeholder="Paste key" autocapitalize="off" autocomplete="off" spellcheck="false"></label></div>
+  <div class="acts"><button class="btn soft" id="r-save">Save keys</button></div>
+  <p class="foot">The app works without either. Keys stay on this device.</p>
+  <p class="foot" style="text-align:center;margin-top:24px">Hammered 4.2</p>`;
+  $('#r-save').onclick=()=>{aiKey=$('#r-ai').value.trim();mtKey=$('#r-mt').value.trim();LS.set('aiKey',aiKey);LS.set('mtKey',mtKey);if(!mtKey)setOvl('');toast('Saved')};
+}
+
+/* ============ search, locate, map events ============ */
+function locate(cb){if(!navigator.geolocation){toast('This browser has no location service.');return}
+  if(EMBED){toast('Location is off inside a file preview. Open the app from its web link in Safari.',5000);return}
+  toast('Finding you…',1800);
+  navigator.geolocation.getCurrentPosition(p=>{lastFix={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};cb(p)},e=>toast(e.code===1?'Location is switched off for this site. Turn it on in Settings, Safari, Location.':'Could not get a location fix. Try again outdoors.',4600),{enableHighAccuracy:true,timeout:15000,maximumAge:5000})}
+$('#b-loc').addEventListener('click',()=>locate(p=>{const ll=[p.coords.latitude,p.coords.longitude];gMe.clearLayers();L.circle(ll,{radius:p.coords.accuracy,color:'#0A7AFF',weight:1,fillOpacity:.12,interactive:false}).addTo(gMe);L.marker(ll,{icon:mk('me','',20),interactive:false}).addTo(gMe);
+  if(pick){map.setView(ll,18);return}if(mode!=='aim')setMode('aim');centreOn(ll[0],ll[1],zoomFor(ll[0],S.R));drawAim()}));
+let searchSeq=0;
+$('#searchform').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q').value.trim(),box=$('#results');if(!q)return;
+  const jump=(lat,lon)=>{box.style.display='none';$('#q').blur();if(pick){map.setView([lat,lon],17);return}if(mode!=='aim')setMode('aim');centreOn(lat,lon,zoomFor(lat,S.R));drawAim();setTimeout(()=>runScan(),250)};
+  const g=GEO.parseRef(q);if(g){jump(g.lat,g.lon);return}
+  const seq=++searchSeq;box.style.display='block';box.innerHTML='<button disabled>Searching…</button>';
+  try{const j=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=gb&limit=5&q='+encodeURIComponent(q));if(seq!==searchSeq)return;
+    box.innerHTML=j.length?j.map((p,i)=>{const parts=String(p.display_name).split(', ');return`<button data-i="${i}">${esc(parts[0])}<small>${esc(parts.slice(1,4).join(', '))}</small></button>`}).join(''):'<button disabled>Nothing found. Try a village name or a postcode.</button>';
+    box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=j[+b.dataset.i];jump(+p.lat,+p.lon)});
+    if(j.length===1)jump(+j[0].lat,+j[0].lon);
+  }catch(err){box.innerHTML='<button disabled>Search is unavailable. Check your connection.</button>'}});
+$('#q').addEventListener('input',()=>{if(!$('#q').value)$('#results').style.display='none'});
+map.on('click',()=>{$('#results').style.display='none';$('#q').blur();if(mode==='item'&&!pick)setMode('results')});
+function onMove(){const c=map.getCenter();LS.set('view',{lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5),z:map.getZoom()});if(pick)$('#pickgrid').textContent=GEO.gridRef(c.lat,c.lng,10);drawAim()}
+map.on('moveend',onMove);map.on('move zoom',drawAim);
+
+/* ============ boot ============ */
+(async function(){
+  setBase(BASES[S.base]?S.base:'sat');S.ground=false;if(S.ovl&&mtKey)setOvl(S.ovl);
+  const area=LS.get('area',null);if(area&&RADII.some(r=>r[0]===area.R)){scan.center={lat:area.lat,lon:area.lon};S.R=area.R;if(Array.isArray(area.poly)&&area.poly.length>2)scan.poly=area.poly;scan.savedPlace=area.place||''}
+  renderCard();
+  await DB.open();
+  const last=LS.get('lastUser',null);let user=null;
+  if(sb){try{const r=await Promise.race([sb.auth.getSession(),new Promise(res=>setTimeout(()=>res(null),6000))]);user=r&&r.data&&r.data.session?r.data.session.user:null}catch(e){}}
+  if(user)enter(user);else if(last&&(!sb||navigator.onLine===false))enter(last,false,true);else gate('signin');
+})();
+</script>
+</body>
+</html>
